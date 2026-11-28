@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中华人民共和国税收完税证明（表格式）电子版样式生成器</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html-to-image CDN 用于导出 2x 高清 PNG -->
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+
+  <style>
+    /* 页面界面基础字体 */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* 完税证明票据专用公文宋体 */
+    .cert-font {
+      font-family: 'SimSun', 'STSong', 'Songti SC', 'NSimSun', 'Noto Serif SC', serif;
+      color: #000000;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 票据画布固定标准横向比例，确保打印与导出严格还原 */
+    #certificate-paper {
+      width: 980px;
+      min-width: 980px;
+      background-color: #ffffff;
+      position: relative;
+      box-sizing: border-box;
+      padding: 38px 44px 36px 44px;
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+
+    /* 标题下方标准双横线（上粗下细） */
+    .cert-double-line {
+      width: 440px;
+      margin: 6px auto 5px auto;
+      border-top: 2px solid #000000;
+      border-bottom: 1px solid #000000;
+      height: 5px;
+      box-sizing: border-box;
+    }
+
+    /* 票据主表及底部三栏无缝衔接样式 */
+    .cert-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 1.5px solid #000000;
+      background-color: transparent;
+      position: relative;
+      z-index: 2;
+    }
+
+    .cert-table th,
+    .cert-table td {
+      border: 1px solid #000000;
+      padding: 6px 8px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      vertical-align: middle;
+      word-break: break-all;
+    }
+
+    .cert-table th {
+      font-weight: 600;
+      text-align: center;
+      background-color: transparent;
+    }
+
+    .cert-row-height {
+      height: 36px;
+    }
+
+    /* 底部三栏与主表无缝合并（顶部无双线） */
+    .cert-footer-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border-left: 1.5px solid #000000;
+      border-right: 1.5px solid #000000;
+      border-bottom: 1.5px solid #000000;
+      border-top: none;
+      position: relative;
+      z-index: 2;
+    }
+
+    .cert-footer-table td {
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+      border-top: none;
+      border-bottom: none;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      vertical-align: top;
+      height: 118px;
+    }
+
+    .cert-footer-table td:first-child {
+      border-left: none;
+    }
+
+    .cert-footer-table td:last-child {
+      border-right: none;
+    }
+
+    /* 电子印章叠加层：真实红色电子签章微弱透底效果 */
+    .stamp-overlay {
+      position: absolute;
+      left: 112px;
+      bottom: 8px;
+      width: 152px;
+      height: 152px;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0.86;
+      mix-blend-mode: multiply;
+    }
+
+    /* 防伪底纹层：置于表格上方、印章下方，使用内联 SVG pattern 确保实时预览、打印与高清 PNG 导出均清晰可见 */
+    #watermark-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* 自定义滚动条（编辑面板） */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* 打印 / 导出 PDF 专用样式 */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 10mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #preview-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+        background: #ffffff !important;
+      }
+
+      #certificate-scale-box {
+        transform: none !important;
+        margin: 0 auto !important;
+      }
+
+      #certificate-paper {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        width: 980px !important;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 顶部导航与操作栏（打印时隐藏） -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          税
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-semibold text-slate-900 leading-tight flex items-center gap-2">
+            <span>税收完税证明（表格式）电子版样式生成器</span>
+            <span class="text-[11px] font-normal px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">自动保存默认版</span>
+          </h1>
+          <p class="text-xs text-slate-500">
+            标准公文宋体 · 矢量电子签章 · 修改内容与上传二维码自动记忆保存
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 示例模板快速切换 -->
+        <button
+          type="button"
+          id="btn-preset-personal"
+          class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+        >
+          个人所得税示例
+        </button>
+        <button
+          type="button"
+          id="btn-preset-company"
+          class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+        >
+          企业所得税示例
+        </button>
+        <button
+          type="button"
+          id="btn-reset-default"
+          class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition cursor-pointer"
+          title="清除本地缓存并恢复出厂默认内容"
+        >
+          恢复默认
+        </button>
+
+        <div class="h-5 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+
+        <!-- 导出操作按钮 -->
+        <button
+          type="button"
+          id="btn-print-pdf"
+          class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 active:scale-[0.99] transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+          </svg>
+          打印 / 导出 PDF
+        </button>
+
+        <button
+          type="button"
+          id="btn-export-png"
+          class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 active:scale-[0.99] transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span id="btn-export-png-text">导出高清 PNG</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主工作区：左侧紧凑编辑面板 + 右侧实时票据画布 -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto flex flex-col lg:flex-row">
+
+    <!-- 左侧编辑面板（打印时隐藏） -->
+    <aside class="no-print w-full lg:w-[410px] xl:w-[430px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 lg:h-[calc(100vh-61px)] lg:sticky lg:top-[61px] overflow-y-auto custom-scroll">
+      <div class="p-4 sm:p-5 space-y-5">
+
+        <!-- 模块 1：票据抬头与纳税人信息 -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">一、抬头与纳税人信息</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="input-cert-no">字轨号码</label>
+              <input
+                id="input-cert-no"
+                type="text"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                value="344031261100089234"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="input-issue-date">填发日期</label>
+              <input
+                id="input-issue-date"
+                type="text"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                value="2026年11月26日"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1" for="input-taxpayer-id">纳税人识别号（身份证号/统一社会信用代码）</label>
+            <input
+              id="input-taxpayer-id"
+              type="text"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+              value="91440300MA5F8K291X"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1" for="input-taxpayer-name">纳税人名称</label>
+            <input
+              id="input-taxpayer-name"
+              type="text"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+              value="深圳市星辰智联科技有限公司"
+            />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-medium text-slate-700" for="input-qr-upload">左上角二维码（支持 JPG/PNG 上传）</label>
+              <button
+                type="button"
+                id="btn-qr-reset"
+                class="hidden text-xs text-slate-500 hover:text-slate-900 underline cursor-pointer"
+              >
+                恢复默认二维码
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <label
+                for="input-qr-upload"
+                class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0"
+              >
+                选择图片
+              </label>
+              <input
+                id="input-qr-upload"
+                type="file"
+                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                class="hidden"
+              />
+              <span id="qr-upload-status" class="text-xs text-slate-500 truncate">当前使用默认自动生成二维码</span>
+            </div>
+          </div>
+        </section>
+
+        <hr class="border-slate-200" />
+
+        <!-- 模块 2：税款明细行 -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">二、税款明细行</h2>
+            <div class="flex items-center gap-2">
+              <select
+                id="input-min-rows"
+                title="表格最少显示行数"
+                class="px-2 py-1 text-xs rounded-md border border-slate-300 bg-white text-slate-700 focus:outline-none focus:border-slate-900"
+              >
+                <option value="4">最少 4 行</option>
+                <option value="5">最少 5 行</option>
+                <option value="6" selected>最少 6 行</option>
+                <option value="8">最少 8 行</option>
+              </select>
+              <button
+                type="button"
+                id="btn-add-row"
+                class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer"
+              >
+                + 新增明细
+              </button>
+            </div>
+          </div>
+
+          <div id="items-editor-list" class="space-y-3"></div>
+        </section>
+
+        <hr class="border-slate-200" />
+
+        <!-- 模块 3：签章与底部信息 -->
+        <section class="space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">三、签章与底部信息</h2>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1" for="input-stamp-org">电子印章机关名称（顶部弧形字）</label>
+            <input
+              id="input-stamp-org"
+              type="text"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+              value="国家税务总局深圳市税务局"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="input-stamp-type">印章下方横排字</label>
+              <input
+                id="input-stamp-type"
+                type="text"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                value="征税专用章"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="input-clerk">填票人</label>
+              <input
+                id="input-clerk"
+                type="text"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                value="电子税务局"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1" for="input-remark">备注</label>
+            <textarea
+              id="input-remark"
+              rows="2"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 resize-y"
+            >妥善保管。本证明仅作为纳税人完税凭证，不作纳税人记账、抵扣凭证。</textarea>
+          </div>
+        </section>
+
+        <hr class="border-slate-200" />
+
+        <!-- 模块 4：防伪底纹设置 -->
+        <section class="space-y-3 pb-4">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">四、防伪底纹选项</h2>
+
+          <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <div>
+              <p class="text-sm font-medium text-slate-800">启用浅色斜向防伪底纹</p>
+              <p class="text-xs text-slate-500">模拟部分省市电子税务局 PDF 浅灰底纹</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="toggle-watermark" class="sr-only peer" checked />
+              <div class="w-10 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-slate-900"></div>
+            </label>
+          </div>
+
+          <div id="watermark-text-box">
+            <label class="block text-xs font-medium text-slate-700 mb-1" for="input-watermark-text">底纹文字（支持自定义输入）</label>
+            <input
+              id="input-watermark-text"
+              type="text"
+              list="watermark-presets"
+              value="中华人民共和国税收完税证明"
+              placeholder="输入自定义底纹文字"
+              class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+            />
+            <datalist id="watermark-presets">
+              <option value="中华人民共和国税收完税证明"></option>
+              <option value="国家税务总局监制"></option>
+              <option value="电子税务局完税证明"></option>
+            </datalist>
+          </div>
+
+          <p class="text-[11px] text-slate-400 leading-relaxed pt-1">
+            提示：所有编辑内容、明细行与自定义二维码均会自动保存至本地浏览器，下次打开自动作为默认显示。
+          </p>
+        </section>
+      </div>
+    </aside>
+
+    <!-- 右侧实时票据预览区 -->
+    <section id="preview-wrapper" class="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-auto flex flex-col items-center justify-start bg-slate-100/90">
+      <!-- 缩放提示条（仅在屏幕窄于票据宽度时显示，打印隐藏） -->
+      <div class="no-print w-full max-w-[980px] mb-3 flex items-center justify-between text-xs text-slate-500">
+        <span>实时预览画布（标准横向票据比例 980px，白底黑字公文宋体）</span>
+        <span id="preview-total-summary" class="font-medium text-slate-700"></span>
+      </div>
+
+      <!-- 票据画布外框 -->
+      <div id="certificate-scale-box" class="inline-block">
+        <div id="certificate-paper" class="cert-font">
+          <!-- 防伪底纹层 -->
+          <div id="watermark-layer"></div>
+
+          <!-- 顶部区域：左上二维码 + 居中标题 + 右上字轨号与日期 -->
+          <div class="relative z-10 flex items-start justify-between mb-4">
+            <!-- 左上角：清晰矢量 SVG 模拟查验二维码 -->
+            <div class="w-[110px] shrink-0 flex flex-col items-start">
+              <div id="cert-qr-container" class="w-[74px] h-[74px] bg-white p-[2px]"></div>
+            </div>
+
+            <!-- 顶部居中：大标题 + 双横线 + （表格式） -->
+            <div class="flex-1 text-center pt-1 px-2">
+              <h2 class="text-[28px] font-bold tracking-[0.14em] text-black leading-tight select-text">
+                中华人民共和国税收完税证明
+              </h2>
+              <div class="cert-double-line"></div>
+              <div class="text-[15px] font-normal tracking-[0.08em] text-black mt-1">
+                （表格式）
+              </div>
+            </div>
+
+            <!-- 右上角：字轨号码 + 填发日期（强制不换行） -->
+            <div class="w-[230px] shrink-0 text-right pt-2 text-[13.5px] leading-[1.85] text-black">
+              <div class="whitespace-nowrap">
+                <span>No. </span><span id="view-cert-no" class="tracking-wide">344031261100089234</span>
+              </div>
+              <div class="whitespace-nowrap">
+                <span>填发日期：</span><span id="view-issue-date">2026年11月26日</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 主体表格：标准 1.5px 外框 + 1px 内框纯黑实线 -->
+          <table class="cert-table">
+            <colgroup>
+              <col style="width: 19%;" />
+              <col style="width: 13%;" />
+              <col style="width: 19%;" />
+              <col style="width: 21%;" />
+              <col style="width: 13%;" />
+              <col style="width: 15%;" />
+            </colgroup>
+            <tbody>
+              <!-- 第一行：纳税人识别号 | 内容 | 纳税人名称 | 内容 -->
+              <tr class="cert-row-height">
+                <th class="text-center">纳税人识别号</th>
+                <td colspan="2" id="view-taxpayer-id" class="text-left px-3">91440300MA5F8K291X</td>
+                <th class="text-center">纳税人名称</th>
+                <td colspan="2" id="view-taxpayer-name" class="text-left px-3">深圳市星辰智联科技有限公司</td>
+              </tr>
+
+              <!-- 明细表头（6列） -->
+              <tr class="cert-row-height">
+                <th>原凭证号</th>
+                <th>税种</th>
+                <th>品目名称</th>
+                <th>税款所属时期</th>
+                <th>入（退）库日期</th>
+                <th>实缴（退）金额</th>
+              </tr>
+            </tbody>
+
+            <!-- 明细数据行（JS 动态渲染 + 自动补足空白行） -->
+            <tbody id="view-items-tbody"></tbody>
+
+            <!-- 合计行 -->
+            <tbody>
+              <tr class="cert-row-height">
+                <th class="text-center">金额合计（大写）</th>
+                <td colspan="4" id="view-total-upper" class="text-left px-3 font-normal tracking-wide">
+                  壹万陆仟肆佰玖拾元伍角
+                </td>
+                <td id="view-total-lower" class="text-right px-3 font-normal whitespace-nowrap">
+                  ¥16,490.50
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- 底部三栏无缝衔接区域：税务机关（签章） | 填票人 | 备注 -->
+          <div class="relative">
+            <table class="cert-footer-table">
+              <colgroup>
+                <col style="width: 34%;" />
+                <col style="width: 20%;" />
+                <col style="width: 46%;" />
+              </colgroup>
+              <tbody>
+                <tr>
+                  <td>
+                    <div class="text-[13.5px]">税务机关（签章）</div>
+                  </td>
+                  <td>
+                    <div class="text-[13.5px]">填票人</div>
+                    <div id="view-clerk" class="mt-5 text-center text-[14px]">电子税务局</div>
+                  </td>
+                  <td>
+                    <div class="text-[13.5px]">备注</div>
+                    <div id="view-remark" class="mt-2 text-[13px] leading-[1.6] whitespace-pre-wrap">妥善保管。本证明仅作为纳税人完税凭证，不作纳税人记账、抵扣凭证。</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- 精细红色矢量 SVG 圆形电子签章 -->
+            <div id="cert-stamp-container" class="stamp-overlay" aria-label="电子征税专用章"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 轻量消息提示条（替代 alert） -->
+  <div
+    id="toast-box"
+    class="no-print fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"
+  ></div>
+
+  <script>
+    /**
+     * ============================================================
+     * 应用状态管理、自动保存持久化与默认数据
+     * ============================================================
+     */
+    const TAX_CERT_STORAGE_KEY = 'dayiwin_tax_certificate_saved_state_v1';
+
+    const PRESETS = {
+      company: {
+        certNo: '344031261100089234',
+        issueDate: '2026年11月26日',
+        taxpayerId: '91440300MA5F8K291X',
+        taxpayerName: '深圳市星辰智联科技有限公司',
+        stampOrg: '国家税务总局深圳市税务局',
+        stampType: '征税专用章',
+        clerk: '电子税务局',
+        remark: '妥善保管。本证明仅作为纳税人完税凭证，不作纳税人记账、抵扣凭证。',
+        items: [
+          {
+            voucherNo: '440320261115001829',
+            taxType: '企业所得税',
+            itemName: '应纳税所得额',
+            period: '2026-07-01至2026-09-30',
+            entryDate: '2026-11-15',
+            amount: '12850.00'
+          },
+          {
+            voucherNo: '440320261115001830',
+            taxType: '增值税',
+            itemName: '现代服务业',
+            period: '2026-10-01至2026-10-31',
+            entryDate: '2026-11-15',
+            amount: '3640.50'
+          }
+        ]
+      },
+      personal: {
+        certNo: '320201261100125678',
+        issueDate: '2026年11月26日',
+        taxpayerId: '320201199205184512',
+        taxpayerName: '张明远',
+        stampOrg: '国家税务总局无锡市税务局',
+        stampType: '征税专用章',
+        clerk: '电子税务局',
+        remark: '妥善保管。本证明仅作为纳税人完税凭证，不作纳税人记账、抵扣凭证。',
+        items: [
+          {
+            voucherNo: '320220261015009102',
+            taxType: '个人所得税',
+            itemName: '工资薪金所得',
+            period: '2026-09-01至2026-09-30',
+            entryDate: '2026-10-15',
+            amount: '1245.80'
+          },
+          {
+            voucherNo: '320220261115004519',
+            taxType: '个人所得税',
+            itemName: '工资薪金所得',
+            period: '2026-10-01至2026-10-31',
+            entryDate: '2026-11-15',
+            amount: '1320.00'
+          }
+        ]
+      }
+    };
+
+    const state = {
+      ...JSON.parse(JSON.stringify(PRESETS.company)),
+      minRows: 6,
+      watermarkEnabled: true,
+      watermarkText: '中华人民共和国税收完税证明',
+      customQrDataUrl: null,
+      customQrFileName: ''
+    };
+
+    /**
+     * 压缩自定义上传的二维码图片以便安全存入 localStorage
+     */
+    function compressQrImage(dataUrl, maxDim = 360) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            resolve(canvas.toDataURL('image/png'));
+          } catch (e) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    /**
+     * 自动保存当前全部编辑内容与设置到本地存储作为下次默认
+     */
+    function saveTaxCertState() {
+      try {
+        localStorage.setItem(TAX_CERT_STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        try {
+          const fallbackCopy = { ...state, customQrDataUrl: null, customQrFileName: '' };
+          localStorage.setItem(TAX_CERT_STORAGE_KEY, JSON.stringify(fallbackCopy));
+        } catch (err) {}
+      }
+    }
+
+    /**
+     * 页面启动时自动读取上次保存的默认配置
+     */
+    function loadTaxCertState() {
+      try {
+        const raw = localStorage.getItem(TAX_CERT_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== 'object') return;
+        Object.assign(state, saved);
+        if (!Array.isArray(state.items)) {
+          state.items = JSON.parse(JSON.stringify(PRESETS.company.items));
+        }
+      } catch (e) {}
+    }
+
+    /**
+     * ============================================================
+     * 工具函数：消息提示、金额格式化、中文大写金额转换
+     * ============================================================
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      const el = document.getElementById('toast-box');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0', 'pointer-events-none');
+      }, 2600);
+    }
+
+    function parseAmount(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      const cleaned = String(val).replace(/[,￥¥\s]/g, '');
+      const num = parseFloat(cleaned);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function formatMoney(num, withSymbol = false) {
+      const isNeg = num < 0;
+      const absStr = Math.abs(num).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      if (withSymbol) {
+        return `${isNeg ? '-¥' : '¥'}${absStr}`;
+      }
+      return `${isNeg ? '-' : ''}${absStr}`;
+    }
+
+    function numberToChineseCurrency(num) {
+      if (!Number.isFinite(num)) return '零元整';
+      const isNegative = num < 0;
+      const totalCents = Math.round(Math.abs(num) * 100);
+      if (totalCents === 0) return '零元整';
+
+      const digits = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+      const smallUnits = ['', '拾', '佰', '仟'];
+      const bigUnits = ['', '万', '亿', '兆'];
+
+      const integerPart = Math.floor(totalCents / 100);
+      const jiao = Math.floor((totalCents % 100) / 10);
+      const fen = totalCents % 10;
+
+      let chineseInt = '';
+      if (integerPart > 0) {
+        const intStr = String(integerPart);
+        const groups = [];
+        for (let i = intStr.length; i > 0; i -= 4) {
+          groups.unshift(intStr.slice(Math.max(0, i - 4), i));
+        }
+
+        let needZeroBetweenGroups = false;
+        groups.forEach((group, groupIdx) => {
+          const groupVal = parseInt(group, 10);
+          const bigUnit = bigUnits[groups.length - 1 - groupIdx];
+
+          if (groupVal === 0) {
+            if (chineseInt.length > 0) {
+              needZeroBetweenGroups = true;
+            }
+            return;
+          }
+
+          if (needZeroBetweenGroups || (chineseInt.length > 0 && group.length === 4 && group[0] === '0')) {
+            chineseInt += '零';
+            needZeroBetweenGroups = false;
+          }
+
+          let groupChinese = '';
+          let zeroFlag = false;
+          for (let i = 0; i < group.length; i++) {
+            const d = parseInt(group[i], 10);
+            const unit = smallUnits[group.length - 1 - i];
+            if (d === 0) {
+              zeroFlag = true;
+            } else {
+              if (zeroFlag && groupChinese.length > 0) {
+                groupChinese += '零';
+              }
+              zeroFlag = false;
+              groupChinese += digits[d] + unit;
+            }
+          }
+          chineseInt += groupChinese + bigUnit;
+        });
+
+        chineseInt += '元';
+      }
+
+      let chineseDec = '';
+      if (jiao === 0 && fen === 0) {
+        chineseDec = '整';
+      } else if (jiao > 0 && fen === 0) {
+        chineseDec = digits[jiao] + '角';
+      } else if (jiao === 0 && fen > 0) {
+        chineseDec = (integerPart > 0 ? '零' : '') + digits[fen] + '分';
+      } else {
+        chineseDec = digits[jiao] + '角' + digits[fen] + '分';
+      }
+
+      return (isNegative ? '负' : '') + chineseInt + chineseDec;
+    }
+
+    /**
+     * ============================================================
+     * 矢量 SVG 生成器：查验二维码、圆形电子印章、防伪底纹
+     * ============================================================
+     */
+    function generateQrSvg(seedText) {
+      const size = 21;
+      const str = String(seedText || '344031261100089234');
+      let hash = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const isFinderSeparator = (r, c) => {
+        const tl = (r === 7 && c <= 7) || (c === 7 && r <= 7);
+        const tr = (r === 7 && c >= size - 8) || (c === size - 8 && r <= 7);
+        const bl = (r === size - 8 && c <= 7) || (c === 7 && r >= size - 8);
+        return tl || tr || bl;
+      };
+
+      const finderCell = (r, c, r0, c0) => {
+        const dr = r - r0;
+        const dc = c - c0;
+        if (dr === 0 || dr === 6 || dc === 0 || dc === 6) return true;
+        if (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4) return true;
+        return false;
+      };
+
+      let rects = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          let dark = false;
+          if (r < 7 && c < 7) {
+            dark = finderCell(r, c, 0, 0);
+          } else if (r < 7 && c >= size - 7) {
+            dark = finderCell(r, c, 0, size - 7);
+          } else if (r >= size - 7 && c < 7) {
+            dark = finderCell(r, c, size - 7, 0);
+          } else if (isFinderSeparator(r, c)) {
+            dark = false;
+          } else if (r === 6 || c === 6) {
+            dark = (r + c) % 2 === 0;
+          } else {
+            hash = Math.imul(hash ^ (r * 31 + c * 17 + 13), 16777619) >>> 0;
+            dark = (hash & 1) === 1;
+          }
+
+          if (dark) {
+            rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#000000"/>`;
+          }
+        }
+      }
+
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="100%" height="100%" shape-rendering="crispEdges">
+          <rect width="${size}" height="${size}" fill="#ffffff"/>
+          ${rects}
+        </svg>
+      `;
+    }
+
+    function updateWatermark() {
+      const layer = document.getElementById('watermark-layer');
+      if (!layer) return;
+
+      const rawText = (state.watermarkText || '').trim();
+      if (!state.watermarkEnabled || !rawText) {
+        layer.innerHTML = '';
+        return;
+      }
+
+      const text = escapeHtml(rawText);
+      const tileWidth = Math.max(260, rawText.length * 18 + 60);
+      const tileHeight = 148;
+      const cx = tileWidth / 2;
+      const cy = tileHeight / 2;
+
+      layer.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" style="display:block;width:100%;height:100%;">
+          <defs>
+            <pattern id="cert-watermark-pattern" width="${tileWidth}" height="${tileHeight}" patternUnits="userSpaceOnUse">
+              <text
+                x="${cx}"
+                y="${cy}"
+                fill="rgba(120, 120, 120, 0.12)"
+                font-size="16"
+                font-family="'SimSun', 'STSong', 'Songti SC', serif"
+                text-anchor="middle"
+                dominant-baseline="central"
+                letter-spacing="2"
+                transform="rotate(-25 ${cx} ${cy})"
+              >${text}</text>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#cert-watermark-pattern)" />
+        </svg>
+      `;
+    }
+
+    function generateStampSvg(orgName, stampType) {
+      const red = '#cf1322';
+      const cx = 100;
+      const cy = 100;
+      const outerR = 90;
+      const textR = 67;
+
+      const chars = Array.from((orgName || '国家税务总局深圳市税务局').trim());
+      const count = chars.length;
+
+      let totalSpanDeg = 205;
+      let fontSize = 18.5;
+      if (count <= 8) {
+        totalSpanDeg = 145;
+        fontSize = 20;
+      } else if (count <= 11) {
+        totalSpanDeg = 185;
+        fontSize = 19;
+      } else if (count <= 14) {
+        totalSpanDeg = 215;
+        fontSize = 18;
+      } else if (count <= 18) {
+        totalSpanDeg = 238;
+        fontSize = 16;
+      } else {
+        totalSpanDeg = 250;
+        fontSize = 14;
+      }
+
+      let curvedCharsSvg = '';
+      if (count === 1) {
+        curvedCharsSvg = `<text x="${cx}" y="${cy - textR}" fill="${red}" font-size="${fontSize}" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="'SimSun', 'STSong', 'Songti SC', serif">${escapeHtml(chars[0])}</text>`;
+      } else if (count > 1) {
+        const startAngle = -90 - totalSpanDeg / 2;
+        const step = totalSpanDeg / (count - 1);
+        chars.forEach((ch, idx) => {
+          const deg = startAngle + idx * step;
+          const rad = (deg * Math.PI) / 180;
+          const x = cx + textR * Math.cos(rad);
+          const y = cy + textR * Math.sin(rad);
+          const rotateDeg = deg + 90;
+          curvedCharsSvg += `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" fill="${red}" font-size="${fontSize}" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="'SimSun', 'STSong', 'Songti SC', serif" transform="rotate(${rotateDeg.toFixed(2)}, ${x.toFixed(2)}, ${y.toFixed(2)})">${escapeHtml(ch)}</text>`;
+        });
+      }
+
+      const starOuter = 24;
+      const starInner = 9.2;
+      const starPoints = [];
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? starOuter : starInner;
+        const angle = ((-90 + i * 36) * Math.PI) / 180;
+        starPoints.push(`${(cx + r * Math.cos(angle)).toFixed(2)},${(cy + r * Math.sin(angle)).toFixed(2)}`);
+      }
+
+      const safeType = escapeHtml((stampType || '征税专用章').trim());
+      const typeFontSize = safeType.length > 6 ? 14.5 : 17.5;
+
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+          <circle cx="${cx}" cy="${cy}" r="${outerR}" fill="none" stroke="${red}" stroke-width="4.2"/>
+          <circle cx="${cx}" cy="${cy}" r="${outerR - 4.8}" fill="none" stroke="${red}" stroke-width="0.7" opacity="0.55"/>
+          ${curvedCharsSvg}
+          <polygon points="${starPoints.join(' ')}" fill="${red}"/>
+          <text x="${cx}" y="154" fill="${red}" font-size="${typeFontSize}" font-weight="700" text-anchor="middle" letter-spacing="1.2" font-family="'SimSun', 'STSong', 'Songti SC', serif">${safeType}</text>
+        </svg>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * ============================================================
+     * 渲染逻辑：同步左侧编辑器与右侧票据画布
+     * ============================================================
+     */
+    function renderCertificate() {
+      document.getElementById('view-cert-no').textContent = state.certNo;
+      document.getElementById('view-issue-date').textContent = state.issueDate;
+      document.getElementById('view-taxpayer-id').textContent = state.taxpayerId;
+      document.getElementById('view-taxpayer-name').textContent = state.taxpayerName;
+
+      const qrContainer = document.getElementById('cert-qr-container');
+      if (state.customQrDataUrl) {
+        qrContainer.innerHTML = `<img src="${state.customQrDataUrl}" alt="自定义二维码" class="w-full h-full object-contain block" />`;
+      } else {
+        qrContainer.innerHTML = generateQrSvg(state.certNo);
+      }
+
+      const tbody = document.getElementById('view-items-tbody');
+      const totalRows = Math.max(state.minRows, state.items.length);
+      let rowsHtml = '';
+      let sum = 0;
+
+      for (let i = 0; i < totalRows; i++) {
+        const item = state.items[i];
+        if (item) {
+          const val = parseAmount(item.amount);
+          sum += val;
+          const displayAmount = item.amount !== '' ? formatMoney(val, false) : '';
+          rowsHtml += `
+            <tr class="cert-row-height">
+              <td class="text-center">${escapeHtml(item.voucherNo)}</td>
+              <td class="text-center">${escapeHtml(item.taxType)}</td>
+              <td class="text-center">${escapeHtml(item.itemName)}</td>
+              <td class="text-center whitespace-nowrap">${escapeHtml(item.period)}</td>
+              <td class="text-center whitespace-nowrap">${escapeHtml(item.entryDate)}</td>
+              <td class="text-right px-3 whitespace-nowrap">${escapeHtml(displayAmount)}</td>
+            </tr>
+          `;
+        } else {
+          rowsHtml += `
+            <tr class="cert-row-height">
+              <td>&nbsp;</td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+            </tr>
+          `;
+        }
+      }
+      tbody.innerHTML = rowsHtml;
+
+      const upperText = numberToChineseCurrency(sum);
+      const lowerText = formatMoney(sum, true);
+      document.getElementById('view-total-upper').textContent = upperText;
+      document.getElementById('view-total-lower').textContent = lowerText;
+      document.getElementById('preview-total-summary').textContent = `合计：${lowerText}（${upperText}）`;
+
+      document.getElementById('view-clerk').textContent = state.clerk;
+      document.getElementById('view-remark').textContent = state.remark;
+      document.getElementById('cert-stamp-container').innerHTML = generateStampSvg(state.stampOrg, state.stampType);
+
+      updateWatermark();
+    }
+
+    function renderItemsEditor() {
+      const container = document.getElementById('items-editor-list');
+      if (!state.items.length) {
+        container.innerHTML = `
+          <div class="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-lg">
+            当前无明细记录，请点击右上角“+ 新增明细”添加
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.items.map((item, idx) => `
+        <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5" data-row-index="${idx}">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-700">第 ${idx + 1} 条税款明细</span>
+            <button
+              type="button"
+              data-action="delete-row"
+              data-index="${idx}"
+              class="text-xs text-red-600 hover:text-red-700 hover:underline cursor-pointer"
+            >
+              删除
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">原凭证号</label>
+              <input type="text" data-field="voucherNo" data-index="${idx}" value="${escapeHtml(item.voucherNo)}"
+                class="w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">税种</label>
+              <input type="text" data-field="taxType" data-index="${idx}" value="${escapeHtml(item.taxType)}"
+                class="w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">品目名称</label>
+              <input type="text" data-field="itemName" data-index="${idx}" value="${escapeHtml(item.itemName)}"
+                class="w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">实缴（退）金额 (元)</label>
+              <input type="number" step="0.01" data-field="amount" data-index="${idx}" value="${escapeHtml(item.amount)}"
+                class="w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">税款所属时期</label>
+              <input type="text" data-field="period" data-index="${idx}" value="${escapeHtml(item.period)}"
+                class="w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-0.5">入（退）库日期</label>
+              <input type="text" data-field="entryDate" data-index="${idx}" value="${escapeHtml(item.entryDate)}"
+                class="w-full px-2.5 py-1.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-slate-900" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function syncBaseInputsFromState() {
+      document.getElementById('input-cert-no').value = state.certNo;
+      document.getElementById('input-issue-date').value = state.issueDate;
+      document.getElementById('input-taxpayer-id').value = state.taxpayerId;
+      document.getElementById('input-taxpayer-name').value = state.taxpayerName;
+      document.getElementById('input-stamp-org').value = state.stampOrg;
+      document.getElementById('input-stamp-type').value = state.stampType;
+      document.getElementById('input-clerk').value = state.clerk;
+      document.getElementById('input-remark').value = state.remark;
+      document.getElementById('input-min-rows').value = String(state.minRows || 6);
+
+      const wmToggle = document.getElementById('toggle-watermark');
+      const wmTextBox = document.getElementById('watermark-text-box');
+      const wmInput = document.getElementById('input-watermark-text');
+      wmToggle.checked = !!state.watermarkEnabled;
+      wmTextBox.style.display = state.watermarkEnabled ? 'block' : 'none';
+      wmInput.value = state.watermarkText || '';
+
+      const qrResetBtn = document.getElementById('btn-qr-reset');
+      const qrStatusText = document.getElementById('qr-upload-status');
+      if (state.customQrDataUrl) {
+        qrStatusText.textContent = state.customQrFileName ? `已保存：${state.customQrFileName}` : '当前使用自定义上传二维码';
+        qrResetBtn.classList.remove('hidden');
+      } else {
+        qrStatusText.textContent = '当前使用默认自动生成二维码';
+        qrResetBtn.classList.add('hidden');
+      }
+    }
+
+    /**
+     * ============================================================
+     * 事件绑定与导出功能
+     * ============================================================
+     */
+    function bindEvents() {
+      const fieldBindings = [
+        ['input-cert-no', 'certNo'],
+        ['input-issue-date', 'issueDate'],
+        ['input-taxpayer-id', 'taxpayerId'],
+        ['input-taxpayer-name', 'taxpayerName'],
+        ['input-stamp-org', 'stampOrg'],
+        ['input-stamp-type', 'stampType'],
+        ['input-clerk', 'clerk'],
+        ['input-remark', 'remark']
+      ];
+
+      fieldBindings.forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', (e) => {
+          state[key] = e.target.value;
+          saveTaxCertState();
+          renderCertificate();
+        });
+      });
+
+      const qrUploadInput = document.getElementById('input-qr-upload');
+      const qrResetBtn = document.getElementById('btn-qr-reset');
+      const qrStatusText = document.getElementById('qr-upload-status');
+
+      qrUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const isValidType = ['image/jpeg', 'image/png'].includes(file.type) || /\.(jpe?g|png)$/i.test(file.name);
+        if (!isValidType) {
+          showToast('仅支持上传 JPG 或 PNG 格式的图片');
+          qrUploadInput.value = '';
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const compressed = await compressQrImage(ev.target.result, 360);
+          state.customQrDataUrl = compressed;
+          state.customQrFileName = file.name;
+          qrStatusText.textContent = `已保存：${file.name}`;
+          qrResetBtn.classList.remove('hidden');
+          saveTaxCertState();
+          renderCertificate();
+          showToast('自定义二维码已更新并自动保存为默认');
+        };
+        reader.onerror = () => {
+          showToast('图片读取失败，请重试');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      qrResetBtn.addEventListener('click', () => {
+        state.customQrDataUrl = null;
+        state.customQrFileName = '';
+        qrUploadInput.value = '';
+        qrStatusText.textContent = '当前使用默认自动生成二维码';
+        qrResetBtn.classList.add('hidden');
+        saveTaxCertState();
+        renderCertificate();
+        showToast('已恢复默认自动生成二维码');
+      });
+
+      document.getElementById('input-min-rows').addEventListener('change', (e) => {
+        state.minRows = parseInt(e.target.value, 10) || 6;
+        saveTaxCertState();
+        renderCertificate();
+      });
+
+      const editorList = document.getElementById('items-editor-list');
+      editorList.addEventListener('input', (e) => {
+        const target = e.target;
+        if (!target.dataset.field) return;
+        const idx = parseInt(target.dataset.index, 10);
+        const field = target.dataset.field;
+        if (state.items[idx]) {
+          state.items[idx][field] = target.value;
+          saveTaxCertState();
+          renderCertificate();
+        }
+      });
+
+      editorList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="delete-row"]');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.index, 10);
+        state.items.splice(idx, 1);
+        saveTaxCertState();
+        renderItemsEditor();
+        renderCertificate();
+        showToast('已删除该条税款明细');
+      });
+
+      document.getElementById('btn-add-row').addEventListener('click', () => {
+        const nextNum = String(1830 + state.items.length + 1);
+        state.items.push({
+          voucherNo: `44032026111500${nextNum}`,
+          taxType: '城市维护建设税',
+          itemName: '市区（增值税附征）',
+          period: '2026-10-01至2026-10-31',
+          entryDate: '2026-11-15',
+          amount: '254.84'
+        });
+        saveTaxCertState();
+        renderItemsEditor();
+        renderCertificate();
+        showToast('已新增一条税款明细');
+      });
+
+      const wmToggle = document.getElementById('toggle-watermark');
+      const wmTextBox = document.getElementById('watermark-text-box');
+      const wmInput = document.getElementById('input-watermark-text');
+
+      wmToggle.addEventListener('change', (e) => {
+        state.watermarkEnabled = e.target.checked;
+        wmTextBox.style.display = state.watermarkEnabled ? 'block' : 'none';
+        saveTaxCertState();
+        updateWatermark();
+      });
+
+      const handleWatermarkInput = (e) => {
+        state.watermarkText = e.target.value;
+        saveTaxCertState();
+        updateWatermark();
+      };
+      wmInput.addEventListener('input', handleWatermarkInput);
+      wmInput.addEventListener('change', handleWatermarkInput);
+
+      document.getElementById('btn-preset-personal').addEventListener('click', () => {
+        Object.assign(state, JSON.parse(JSON.stringify(PRESETS.personal)));
+        saveTaxCertState();
+        syncBaseInputsFromState();
+        renderItemsEditor();
+        renderCertificate();
+        showToast('已切换为「个人所得税」标准示例并保存');
+      });
+
+      document.getElementById('btn-preset-company').addEventListener('click', () => {
+        Object.assign(state, JSON.parse(JSON.stringify(PRESETS.company)));
+        saveTaxCertState();
+        syncBaseInputsFromState();
+        renderItemsEditor();
+        renderCertificate();
+        showToast('已切换为「企业所得税」标准示例并保存');
+      });
+
+      document.getElementById('btn-reset-default').addEventListener('click', () => {
+        Object.assign(state, {
+          ...JSON.parse(JSON.stringify(PRESETS.company)),
+          minRows: 6,
+          watermarkEnabled: true,
+          watermarkText: '中华人民共和国税收完税证明',
+          customQrDataUrl: null,
+          customQrFileName: ''
+        });
+        try {
+          localStorage.removeItem(TAX_CERT_STORAGE_KEY);
+        } catch (e) {}
+        document.getElementById('input-qr-upload').value = '';
+        syncBaseInputsFromState();
+        renderItemsEditor();
+        renderCertificate();
+        showToast('已恢复出厂默认设置');
+      });
+
+      document.getElementById('btn-print-pdf').addEventListener('click', () => {
+        window.print();
+      });
+
+      document.getElementById('btn-export-png').addEventListener('click', async () => {
+        const paper = document.getElementById('certificate-paper');
+        const btn = document.getElementById('btn-export-png');
+        const btnText = document.getElementById('btn-export-png-text');
+
+        if (typeof htmlToImage === 'undefined') {
+          showToast('图片导出库加载中，请稍后重试或使用“打印 / 导出 PDF”');
+          return;
+        }
+
+        try {
+          btn.disabled = true;
+          btnText.textContent = '正在生成高清图...';
+
+          const dataUrl = await htmlToImage.toPng(paper, {
+            pixelRatio: 2,
+            backgroundColor: '#ffffff',
+            cacheBust: true,
+            style: {
+              boxShadow: 'none',
+              margin: '0'
+            }
+          });
+
+          const link = document.createElement('a');
+          const safeName = (state.taxpayerName || '税收完税证明').replace(/[\\/:*?"<>|]/g, '');
+          link.download = `中华人民共和国税收完税证明_${safeName}.png`;
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          showToast('2x 高清 PNG 已导出成功');
+        } catch (err) {
+          console.error('PNG 导出失败:', err);
+          showToast('PNG 导出失败，建议使用“打印 / 导出 PDF”功能');
+        } finally {
+          btn.disabled = false;
+          btnText.textContent = '导出高清 PNG';
+        }
+      });
+    }
+
+    // 初始化执行
+    window.addEventListener('DOMContentLoaded', () => {
+      loadTaxCertState();
+      syncBaseInputsFromState();
+      renderItemsEditor();
+      renderCertificate();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
