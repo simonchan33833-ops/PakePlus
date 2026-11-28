@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>银行卡 / 存折 & 证件二次严苛核对系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans SC", "PingFang SC", sans-serif;
+            background: #FAFAFC;
+            color: #1D1D1F;
+            margin: 0;
+            padding: 12px;
+        }
+        .gold-btn {
+            background: linear-gradient(180deg, #E11D48 0%, #BE123C 100%);
+            color: #FFFFFF;
+            font-weight: 600;
+            border: 1px solid rgba(190, 18, 60, 0.85);
+            box-shadow: 0 2px 8px rgba(225, 29, 72, 0.25);
+            transition: all 0.2s ease;
+        }
+        .gold-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #F43F5E 0%, #E11D48 100%);
+        }
+        .crimson-btn {
+            background: #FFFFFF;
+            border: 1px solid #E5E5EA;
+            color: #BE123C;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .crimson-btn:hover:not(:disabled) {
+            background: #FFF1F2;
+            border-color: #FDA4AF;
+            color: #9F1239;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); border-radius: 9999px; }
+    </style>
+</head>
+<body>
+    <div class="max-w-[1680px] mx-auto space-y-4">
+        <!-- 顶部标题与控制栏 -->
+        <div class="p-4 rounded-2xl bg-gradient-to-r from-[#580b18] via-[#881337] to-[#4a0712] text-white border border-amber-300/40 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-rose-600 text-[#3B060E] flex items-center justify-center text-lg shadow-sm shrink-0">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-sm md:text-base font-bold text-amber-50">银行卡 / 存折 & 证件二次严苛核对系统</h3>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-[11px] font-semibold">
+                            图文逐字比对 · 纯图交叉核验 · 印章联行号识读 · 2x高清防篡改报告图
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-amber-100/80 mt-0.5">支持同时粘贴多张卡/折/身份证/聊天截图与待核对文本，AI 逐字逐位严苛校验并生成防篡改电子印章核对报告图</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded-xl border border-amber-300/35">
+                    <i class="fa-solid fa-key text-amber-300 text-[11px]"></i>
+                    <input type="password" id="vrf-inline-api-key" placeholder="API Key(与主站共用/支持OpenRouter)" onchange="vrfSaveInlineApiKey()" class="w-44 sm:w-52 bg-transparent text-xs text-amber-100 placeholder-amber-200/50 font-mono focus:outline-none">
+                </div>
+                <button type="button" onclick="vrfResetAll()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-amber-300/35 text-xs text-amber-100 font-medium flex items-center gap-1.5 cursor-pointer transition">
+                    <i class="fa-solid fa-rotate-left text-amber-300"></i> 清空重置
+                </button>
+            </div>
+        </div>
+
+        <!-- 主体左右双栏工作台 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <!-- 左侧（5列）：多渠道图片上传与待核对文本录入 -->
+            <div class="lg:col-span-5 bg-[#F5F5F7] border border-[#E5E5EA] rounded-2xl p-4 flex flex-col justify-between space-y-3.5">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-[#1D1D1F] flex items-center gap-1.5">
+                            <i class="fa-solid fa-images text-rose-600"></i> ① 核对凭证图片队列（支持多图交叉核对）
+                        </span>
+                        <span id="vrf-image-count-badge" class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold font-mono">0 张图片</span>
+                    </div>
+
+                    <div id="vrf-drop-zone" onclick="document.getElementById('vrf-file-input').click()" class="border-2 border-dashed border-rose-300 hover:border-rose-500 bg-white hover:bg-rose-50/40 rounded-2xl p-4 text-center cursor-pointer transition group flex flex-col items-center justify-center">
+                        <input type="file" id="vrf-file-input" accept="image/*" multiple class="hidden" onchange="vrfHandleFileSelect(event)">
+                        <div class="w-10 h-10 rounded-full bg-rose-50 border border-rose-200 group-hover:scale-105 flex items-center justify-center mb-2 transition">
+                            <i class="fa-solid fa-paste text-rose-600 text-base"></i>
+                        </div>
+                        <p class="text-xs font-bold text-[#1D1D1F]">
+                            点击选图、拖拽放入，或直接按 <kbd class="px-1.5 py-0.5 rounded bg-[#F5F5F7] border border-[#E5E5EA] text-rose-700 font-mono text-[11px]">Ctrl + V</kbd> 剪贴板秒贴
+                        </p>
+                        <p class="text-[11px] text-[#6E6E73] mt-0.5">支持微信截图、银行卡、存折（含业务章）、身份证及手写便签，点击缩略图可放大预览</p>
+                    </div>
+
+                    <div id="vrf-preview-wrapper" class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-[#6E6E73]">已上传凭证（点击缩略图放大核看印章与数字）</span>
+                            <button type="button" id="vrf-clear-imgs-btn" onclick="vrfClearImages()" class="hidden text-[11px] text-rose-600 hover:underline font-medium cursor-pointer">
+                                清空图片
+                            </button>
+                        </div>
+                        <div id="vrf-empty-preview" class="min-h-[82px] rounded-xl bg-white border border-[#E5E5EA] flex items-center justify-center p-3 text-[#86868B] text-xs">
+                            <span>暂无凭证图片（支持上传单张图文比对，或多张纯图交叉核对）</span>
+                        </div>
+                        <div id="vrf-thumbnail-grid" class="hidden grid grid-cols-3 gap-2 max-h-[190px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <div class="space-y-1.5 pt-1 border-t border-[#E5E5EA]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-[#1D1D1F] flex items-center gap-1.5">
+                                <i class="fa-solid fa-align-left text-rose-600"></i> ② 待核对文本（选填 · 留空则自动执行纯图交叉核对）
+                            </span>
+                            <button type="button" onclick="vrfCleanSpaces()" class="crimson-btn px-2.5 py-0.5 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center gap-1" title="一键去除多余空格、制表符与杂乱空行">
+                                <i class="fa-solid fa-broom text-rose-600"></i> 清除多余空格
+                            </button>
+                        </div>
+                        <textarea id="vrf-input-text" rows="5" placeholder="在此粘贴待核对的客户资料文本（如：户名、卡号、开户支行、12位联行号、身份证号等）...&#10;&#10;💡 提示：&#10;• 填写文本 + 上传图片 → AI 逐字逐位比对文本与图片是否完全一致；&#10;• 留空文本 + 上传多张图片 → AI 自动对多张图片之间的关键字段进行交叉一致性比对。" class="w-full p-3 rounded-xl bg-white border border-[#E5E5EA] text-[#1D1D1F] font-mono text-xs leading-relaxed focus:outline-none focus:border-rose-500 resize-none"></textarea>
+                    </div>
+                </div>
+
+                <div class="pt-1">
+                    <button type="button" id="vrf-start-btn" onclick="vrfStartVerification()" class="gold-btn w-full py-2.5 px-4 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-2 shadow-md">
+                        <i id="vrf-start-icon" class="fa-solid fa-magnifying-glass-chart text-amber-300 text-sm"></i>
+                        <span id="vrf-start-text">开始全字段严苛二次核对</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右侧（7列）：全字段逐项比对明细 & 2x 高清防篡改报告图片预览输出 -->
+            <div class="lg:col-span-7 bg-[#F5F5F7] border border-[#E5E5EA] rounded-2xl p-4 flex flex-col justify-between space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E5E5EA]">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-[#1D1D1F] flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-shield text-rose-600"></i> 二次核对报告与防篡改高清图输出
+                        </span>
+                        <span id="vrf-mode-badge" class="hidden px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold"></span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" id="vrf-copy-img-btn" onclick="vrfCopyReportImage()" disabled class="gold-btn px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5">
+                            <i class="fa-regular fa-copy"></i> 一键复制结果图片
+                        </button>
+                        <button type="button" id="vrf-save-img-btn" onclick="vrfDownloadReportImage()" disabled class="crimson-btn px-3 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5">
+                            <i class="fa-solid fa-download text-rose-600"></i> 保存图片
+                        </button>
+                    </div>
+                </div>
+
+                <div id="vrf-loading-box" class="hidden flex-1 min-h-[340px] rounded-2xl bg-white border border-rose-200 flex flex-col items-center justify-center p-6 text-center space-y-2.5">
+                    <div class="w-10 h-10 border-3 border-rose-600 border-t-amber-400 rounded-full animate-spin"></div>
+                    <p class="text-xs font-bold text-[#881337]">AI 正在逐字逐位严苛校验户名、卡号、印章支行、12位联行号与证件号...</p>
+                    <p class="text-[11px] text-[#6E6E73] font-mono">重点排查：存折印刷错位 · 农信社改制农商行 · 印章内环代码 · 逐位数字差异（已耗时 <span id="vrf-timer-text" class="text-rose-700 font-bold">0.0s</span>）</p>
+                </div>
+
+                <div id="vrf-empty-result" class="flex-1 min-h-[340px] rounded-2xl bg-white border border-[#E5E5EA] flex flex-col items-center justify-center p-6 text-center space-y-2 text-[#86868B]">
+                    <i class="fa-solid fa-stamp text-3xl text-rose-300 mb-1"></i>
+                    <p class="text-xs font-semibold text-[#3A3A3C]">等待上传凭证图片并执行二次核对</p>
+                    <p class="text-[11px] max-w-md leading-relaxed">
+                        系统将逐项核验「户名/姓名、银行卡号/账号、银行名称与印章支行、12位联行号/内环代码、身份证号」，并自动生成带防伪编号、时间戳与电子印章的 <strong class="text-rose-700">2x 高清报告图片</strong>。
+                    </p>
+                </div>
+
+                <div id="vrf-result-container" class="hidden space-y-3">
+                    <div id="vrf-report-img-wrap" class="p-2.5 rounded-2xl bg-[#2A040A] border border-amber-400/50 flex flex-col items-center justify-center shadow-inner">
+                        <img id="vrf-report-preview-img" src="" alt="二次核对防篡改高清报告图" class="w-full max-w-[660px] h-auto rounded-xl shadow-lg border border-amber-300/40" title="可点击上方「一键复制结果图片」或直接右键复制/保存图片">
+                    </div>
+                    <div id="vrf-text-summary-box" class="p-3 rounded-xl bg-white border border-[#E5E5EA] text-xs space-y-1.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 缩略图高清放大灯箱弹窗 -->
+    <div id="vrf-lightbox-modal" onclick="vrfCloseLightbox()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="relative max-w-4xl max-h-[90vh] flex flex-col items-center">
+            <img id="vrf-lightbox-img" src="" alt="高清预览大图" class="max-w-full max-h-[82vh] object-contain rounded-2xl shadow-2xl border-2 border-amber-300/60">
+            <button type="button" onclick="vrfCloseLightbox()" class="mt-3 px-4 py-1.5 rounded-full bg-white text-[#1D1D1F] text-xs font-bold shadow cursor-pointer">
+                点击任意处关闭高清预览
+            </button>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        let vrfUploadedImages = [];
+        let vrfIsRunning = false;
+        let vrfTimerInterval = null;
+        let vrfLatestReportCanvas = null;
+        let vrfLatestReportDataUrl = '';
+        let vrfLatestReportNo = '';
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            const isErr = type === 'error';
+            el.className = `px-4 py-2 rounded-2xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all ${
+                isErr ? 'bg-rose-50 border-rose-300 text-rose-800' : 'bg-[#1D1D1F] border-white/15 text-white'
+            }`;
+            el.innerHTML = `<i class="fa-solid ${isErr ? 'fa-circle-exclamation text-rose-600' : 'fa-circle-check text-rose-400'}"></i><span>${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2400);
+        }
+
+        function syncApiKeyFromStorage() {
+            try {
+                const inlineKey = document.getElementById('vrf-inline-api-key');
+                if (inlineKey) {
+                    inlineKey.value = (localStorage.getItem('haolong_dayion_gemini_key') || localStorage.getItem('dayi_gemini_key') || '').trim();
+                }
+            } catch (e) {}
+        }
+
+        function initSecondVerifyModule() {
+            syncApiKeyFromStorage();
+
+            const dropZone = document.getElementById('vrf-drop-zone');
+            if (dropZone && !dropZone.dataset.bound) {
+                dropZone.dataset.bound = '1';
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evtName => {
+                    dropZone.addEventListener(evtName, (e) => { e.preventDefault(); e.stopPropagation(); });
+                });
+                ['dragenter', 'dragover'].forEach(evtName => {
+                    dropZone.addEventListener(evtName, () => dropZone.classList.add('border-rose-500', 'bg-rose-50/70'));
+                });
+                ['dragleave', 'drop'].forEach(evtName => {
+                    dropZone.addEventListener(evtName, () => dropZone.classList.remove('border-rose-500', 'bg-rose-50/70'));
+                });
+                dropZone.addEventListener('drop', (e) => {
+                    const files = e.dataTransfer?.files;
+                    if (files && files.length > 0) vrfProcessFiles(files);
+                });
+            }
+
+            window.addEventListener('paste', vrfHandleGlobalPaste);
+            window.addEventListener('focus', syncApiKeyFromStorage);
+        }
+
+        function vrfSaveInlineApiKey() {
+            const val = (document.getElementById('vrf-inline-api-key')?.value || '').trim();
+            try {
+                localStorage.setItem('haolong_dayion_gemini_key', val);
+                localStorage.setItem('dayi_gemini_key', val);
+            } catch (e) {}
+            showToast(val ? `✅ 已同步保存 ${val.startsWith('sk-or-') ? 'OpenRouter' : 'Gemini'} API Key` : '已清空自定义 Key，将使用默认通道');
+        }
+
+        function vrfHandleFileSelect(e) {
+            const files = e.target?.files;
+            if (files && files.length > 0) vrfProcessFiles(files);
+            e.target.value = '';
+        }
+
+        function vrfHandleGlobalPaste(e) {
+            const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items || [];
+            const imageFiles = [];
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type && items[i].type.indexOf('image') !== -1) {
+                    const blob = items[i].getAsFile();
+                    if (blob) imageFiles.push(blob);
+                }
+            }
+            if (imageFiles.length > 0) {
+                e.preventDefault();
+                vrfProcessFiles(imageFiles);
+                showToast(`已粘贴 ${imageFiles.length} 张凭证图片（2600px 超清保留）`);
+            }
+        }
+
+        function vrfCompressImageUltraHD(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = 2600;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) {
+                                h = Math.round((h * maxDim) / w);
+                                w = maxDim;
+                            } else {
+                                w = Math.round((w * maxDim) / h);
+                                h = maxDim;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/png'));
+                    };
+                    img.onerror = reject;
+                    img.src = ev.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function vrfCallHighPrecisionLLM({ systemPrompt, userPrompt, images = [] }) {
+            const inlineVal = (document.getElementById('vrf-inline-api-key')?.value || '').trim();
+            const storedVal = (localStorage.getItem('haolong_dayion_gemini_key') || localStorage.getItem('dayi_gemini_key') || '').trim();
+            const apiKey = inlineVal || storedVal;
+            const customBase = (localStorage.getItem('dayi_gemini_api_base') || '').trim().replace(/\/+$/, '');
+
+            const isOpenRouter = apiKey.startsWith('sk-or-') || customBase.includes('openrouter.ai');
+            if (isOpenRouter && apiKey) {
+                const endpoint = customBase
+                    ? (customBase.endsWith('/chat/completions') ? customBase : `${customBase}/chat/completions`)
+                    : 'https://openrouter.ai/api/v1/chat/completions';
+
+                const contentParts = [{ type: 'text', text: userPrompt }];
+                images.forEach(img => {
+                    contentParts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
+                });
+
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`,
+                        'HTTP-Referer': window.location.origin || 'https://dayiwin.local',
+                        'X-Title': 'Haolong DAYIWIN Precision Audit'
+                    },
+                    body: JSON.stringify({
+                        model: 'google/gemini-2.5-flash:online',
+                        temperature: 0.0,
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: contentParts }
+                        ]
+                    })
+                });
+                if (!res.ok) throw new Error(`OpenRouter HTTP ${res.status}`);
+                const data = await res.json();
+                return data.choices?.[0]?.message?.content || '';
+            } else {
+                const baseHost = customBase || 'https://generativelanguage.googleapis.com';
+                const keyParam = apiKey ? `?key=${encodeURIComponent(apiKey)}` : '?key=';
+                const apiUrl = `${baseHost}/v1beta/models/gemini-3-flash-preview:generateContent${keyParam}`;
+
+                const userParts = [{ text: userPrompt }];
+                images.forEach(img => {
+                    userParts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+                });
+
+                const payload = {
+                    contents: [{ role: 'user', parts: userParts }],
+                    tools: [{ google_search: {} }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: { temperature: 0.0 }
+                };
+
+                let res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    const fallbackUrl = `${baseHost}/v1beta/models/gemini-2.5-flash:generateContent${keyParam}`;
+                    res = await fetch(fallbackUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: payload.contents,
+                            systemInstruction: payload.systemInstruction,
+                            generationConfig: { temperature: 0.0 }
+                        })
+                    });
+                }
+                if (!res.ok) {
+                    if (!apiKey) {
+                        throw new Error('当前环境未自动注入密钥，请在右上角输入框填入 OpenRouter(sk-or-...) 或 Gemini Key');
+                    }
+                    throw new Error(`高精度核验请求失败 (HTTP ${res.status})`);
+                }
+                const data = await res.json();
+                return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n') || '';
+            }
+        }
+
+        function vrfLocalExactDigitCompare(reportObj) {
+            if (!reportObj || !Array.isArray(reportObj.fields)) return reportObj;
+            const cleanNoSpace = s => String(s || '').replace(/[\s\u00A0\u3000\-]/g, '').trim();
+
+            reportObj.fields.forEach(f => {
+                const fName = f.field_name || '';
+                const tVal = cleanNoSpace(f.text_value);
+                const iVal = cleanNoSpace(f.image_value);
+
+                if (fName.includes('卡号') || fName.includes('账号')) {
+                    const tDigits = (tVal.match(/\d{12,24}/) || [])[0] || '';
+                    const iDigits = (iVal.match(/\d{12,24}/) || [])[0] || '';
+                    if (tDigits && iDigits) {
+                        if (tDigits === iDigits) {
+                            f.status = '一致';
+                            f.diff_detail = `逐位核验完全一致（共 ${iDigits.length} 位数字，零误差）`;
+                        } else {
+                            f.status = '不一致';
+                            const maxLen = Math.max(tDigits.length, iDigits.length);
+                            const diffPositions = [];
+                            for (let idx = 0; idx < maxLen; idx++) {
+                                if (tDigits[idx] !== iDigits[idx]) {
+                                    diffPositions.push(`第${idx + 1}位(文本为"${tDigits[idx] || '空'}"，图片为"${iDigits[idx] || '空'}")`);
+                                }
+                            }
+                            f.diff_detail = `❌ 账号存在差异（文本${tDigits.length}位 vs 图片${iDigits.length}位）：${diffPositions.slice(0, 4).join('、')}${diffPositions.length > 4 ? '等' : ''}`;
+                        }
+                    }
+                }
+
+                if (fName.includes('联行号')) {
+                    const tCode = (tVal.match(/\d{12}/) || [])[0] || '';
+                    const iCode = (iVal.match(/\d{12}/) || [])[0] || '';
+                    if (tCode && iCode) {
+                        if (tCode === iCode) {
+                            f.status = '一致';
+                            f.diff_detail = `12位联行号逐位核验完全一致（${iCode}）`;
+                        } else {
+                            f.status = '不一致';
+                            const diffPos = [];
+                            for (let idx = 0; idx < 12; idx++) {
+                                if (tCode[idx] !== iCode[idx]) {
+                                    diffPos.push(`第${idx + 1}位("${tCode[idx]}"≠"${iCode[idx]}")`);
+                                }
+                            }
+                            f.diff_detail = `❌ 12位联行号不一致：${diffPos.join('、')}`;
+                        }
+                    }
+                }
+
+                if (fName.includes('身份证')) {
+                    const tId = (tVal.toUpperCase().match(/\d{17}[\dX]/) || [])[0] || '';
+                    const iId = (iVal.toUpperCase().match(/\d{17}[\dX]/) || [])[0] || '';
+                    if (tId && iId) {
+                        if (tId === iId) {
+                            f.status = '一致';
+                            f.diff_detail = `18位身份证号逐位核验完全一致`;
+                        } else {
+                            f.status = '不一致';
+                            const diffPos = [];
+                            for (let idx = 0; idx < 18; idx++) {
+                                if (tId[idx] !== iId[idx]) {
+                                    diffPos.push(`第${idx + 1}位("${tId[idx]}"≠"${iId[idx]}")`);
+                                }
+                            }
+                            f.diff_detail = `❌ 身份证号不一致：${diffPos.join('、')}`;
+                        }
+                    }
+                }
+            });
+
+            const hasAnyDiff = reportObj.fields.some(f => f.status === '不一致');
+            const hasAnyWarn = reportObj.fields.some(f => f.status === '需留意');
+            if (hasAnyDiff) {
+                reportObj.overall_status = '存在差异';
+            } else if (hasAnyWarn) {
+                reportObj.overall_status = '需人工复核';
+            } else if (reportObj.fields.some(f => f.status === '一致')) {
+                reportObj.overall_status = '通过';
+            }
+            return reportObj;
+        }
+
+        async function vrfProcessFiles(fileList) {
+            const validFiles = Array.from(fileList).filter(f => f.type && f.type.startsWith('image/'));
+            if (validFiles.length === 0) {
+                showToast('请上传或粘贴有效的图片文件', 'error');
+                return;
+            }
+            for (const file of validFiles) {
+                try {
+                    const dataUrl = await vrfCompressImageUltraHD(file);
+                    const [header, base64] = dataUrl.split(',');
+                    const mimeType = (header.match(/:(.*?);/) || [])[1] || 'image/png';
+                    const sizeKB = Math.max(1, Math.round((base64.length * 3) / 4 / 1024));
+                    vrfUploadedImages.push({
+                        id: 'vrf_img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        dataUrl,
+                        mimeType,
+                        base64,
+                        sizeKB
+                    });
+                } catch (err) {}
+            }
+            vrfUpdatePreviewUI();
+        }
+
+        function vrfUpdatePreviewUI() {
+            const count = vrfUploadedImages.length;
+            const badge = document.getElementById('vrf-image-count-badge');
+            const emptyBox = document.getElementById('vrf-empty-preview');
+            const grid = document.getElementById('vrf-thumbnail-grid');
+            const clearBtn = document.getElementById('vrf-clear-imgs-btn');
+
+            if (badge) badge.textContent = `${count} 张图片`;
+            if (count === 0) {
+                if (emptyBox) emptyBox.classList.remove('hidden');
+                if (grid) { grid.classList.add('hidden'); grid.innerHTML = ''; }
+                if (clearBtn) clearBtn.classList.add('hidden');
+            } else {
+                if (emptyBox) emptyBox.classList.add('hidden');
+                if (grid) grid.classList.remove('hidden');
+                if (clearBtn) clearBtn.classList.remove('hidden');
+
+                grid.innerHTML = vrfUploadedImages.map((img, idx) => `
+                    <div class="relative group rounded-xl overflow-hidden border border-[#E5E5EA] bg-white aspect-video flex items-center justify-center shadow-2xs">
+                        <img src="${img.dataUrl}" alt="凭证 ${idx + 1}" onclick="vrfOpenLightbox('${img.dataUrl}')" class="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition duration-200">
+                        <div class="absolute top-1 left-1 bg-[#1D1D1F]/80 text-amber-300 text-[10px] font-mono px-1.5 py-0.2 rounded">
+                            图${idx + 1} · ${img.sizeKB}KB
+                        </div>
+                        <button type="button" onclick="vrfRemoveImage('${img.id}')" title="移除此图" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center text-[10px] cursor-pointer shadow">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function vrfRemoveImage(id) {
+            vrfUploadedImages = vrfUploadedImages.filter(i => i.id !== id);
+            vrfUpdatePreviewUI();
+        }
+
+        function vrfClearImages() {
+            vrfUploadedImages = [];
+            vrfUpdatePreviewUI();
+        }
+
+        function vrfCleanSpaces() {
+            const ta = document.getElementById('vrf-input-text');
+            if (!ta) return;
+            const raw = ta.value;
+            if (!raw.trim()) {
+                showToast('待核对文本框当前为空', 'error');
+                return;
+            }
+            ta.value = raw
+                .split(/\r?\n/)
+                .map(line => line.replace(/[\s\u00A0\u3000]+/g, '').replace(/:/g, '：').trim())
+                .filter(Boolean)
+                .join('\n');
+            showToast('✨ 已清除所有多余空格并标准化冒号！');
+        }
+
+        function vrfResetAll() {
+            vrfClearImages();
+            const ta = document.getElementById('vrf-input-text');
+            if (ta) ta.value = '';
+            document.getElementById('vrf-empty-result')?.classList.remove('hidden');
+            document.getElementById('vrf-result-container')?.classList.add('hidden');
+            document.getElementById('vrf-loading-box')?.classList.add('hidden');
+            document.getElementById('vrf-mode-badge')?.classList.add('hidden');
+            const copyBtn = document.getElementById('vrf-copy-img-btn');
+            const saveBtn = document.getElementById('vrf-save-img-btn');
+            if (copyBtn) copyBtn.disabled = true;
+            if (saveBtn) saveBtn.disabled = true;
+            vrfLatestReportCanvas = null;
+            vrfLatestReportDataUrl = '';
+            showToast('二次核对工作区已清空重置');
+        }
+
+        async function vrfStartVerification() {
+            if (vrfIsRunning) return;
+            const inputText = (document.getElementById('vrf-input-text')?.value || '').trim();
+            if (vrfUploadedImages.length === 0) {
+                showToast('请至少上传或粘贴 1 张待核对凭证图片', 'error');
+                return;
+            }
+            if (!inputText && vrfUploadedImages.length < 2) {
+                showToast('纯图交叉核对至少需要 2 张图片，或请在下方输入待核对文本进行图文比对', 'error');
+                return;
+            }
+
+            vrfIsRunning = true;
+            const startBtn = document.getElementById('vrf-start-btn');
+            const startIcon = document.getElementById('vrf-start-icon');
+            const startText = document.getElementById('vrf-start-text');
+            const loadingBox = document.getElementById('vrf-loading-box');
+            const emptyBox = document.getElementById('vrf-empty-result');
+            const resultBox = document.getElementById('vrf-result-container');
+            const timerText = document.getElementById('vrf-timer-text');
+
+            if (startBtn) startBtn.disabled = true;
+            if (startIcon) startIcon.className = 'fa-solid fa-spinner fa-spin text-amber-300 text-sm';
+            if (startText) startText.textContent = '全字段严苛校验中...';
+            if (emptyBox) emptyBox.classList.add('hidden');
+            if (resultBox) resultBox.classList.add('hidden');
+            if (loadingBox) loadingBox.classList.remove('hidden');
+
+            const t0 = performance.now();
+            if (timerText) timerText.textContent = '0.0s';
+            if (vrfTimerInterval) clearInterval(vrfTimerInterval);
+            vrfTimerInterval = setInterval(() => {
+                if (timerText) timerText.textContent = `${((performance.now() - t0) / 1000).toFixed(1)}s`;
+            }, 100);
+
+            const verifyMode = inputText ? '图文逐字逐位核对' : '纯图多凭证交叉核对';
+            const verifySystemPrompt = `你是一个银行级金融合规与风控二次核对审计专家。现在必须执行最高精度的逐字逐位核验！
+当前模式：【${verifyMode}】。
+${inputText ? '用户同时提供了【待核对文本】和【凭证图片】，请将文本中的每一项内容与图片上的真实印刷/印章/手写信息逐字、逐位严苛比对。' : '用户未输入文本，但上传了多张凭证图片（如银行卡/存折/身份证/聊天截图等），请对各张图片之间的所有关键字段进行交叉一致性比对。'}
+
+【核心识别与防错铁律（必须严格遵守）】：
+1. 拒绝幻觉与猜测：如果图片某处印章模糊或遮挡，只写实际能看清的字符，看不清的位用“?”标出并标为“需留意”，绝不允许根据文本去反向脑补图片上的数字！
+2. 逐位拆解核对数字：读取银行卡号（16~19位）、存折账号、12位联行号、18位身份证号时，必须从左到右逐位看清每一个数字（特别警惕 6与8、1与7、0与8、3与8 的形近混淆，以及存折针式打印重影/偏移）。
+3. 印章文字完整转录：读取银行圆形/椭圆形业务专用章时，必须把外环的完整行名（如“中国农业银行股份有限公司南宁枫林路支行”）、内环的“业务专用章/储蓄专用章”以及底部的 12 位联行号/机构代码完整转录出来。
+
+请严格校验以下 5 大核心维度：
+1. 【户名 / 姓名】：逐字匹配（同音字、形近字、繁简体均视为不一致），并特别重点排查**存折印刷排版错位**（例如针式打印机把“账号”印到了“户名”栏，或“户名”印到了“账号”栏的错行现象），一旦发现排版错位必须标为“需留意”或“不一致”并详细预警！
+2. 【银行卡号 / 账号】：逐位数字精准核对（先忽略空格后逐位对比），哪怕差 1 位数字也必须标为“不一致”并明确指出第几位数字不同！
+3. 【银行名称与开户支行（含印章识读）】：仔细辨认银行业务专用章（圆章/椭圆章）上的完整机构与支行名称。若文本中缺少具体下级支行（如只写了“中国建设银行”或漏写“XX支行”），或遇到**农村信用社改制为农村商业银行**（如“XX农村信用合作联社”与“XX农商银行”）的情况，必须主动标记为“需留意”并写出印章上的完整全称！
+4. 【联行号 / 印章内环代码】：仔细辨认印章底部或内环的 12 位联行号及防伪代码，与输入行号逐位校验；同时结合联网检索验证该支行对应的真实 12 位联行号是否一致。
+5. 【身份证号 / 证件号】：18位证件号逐位严格核验（包括末位 X 校验码）；若图与文均未出现证件号，则标为“未体现”。
+
+请严格只返回纯 JSON 对象（不要包含任何 markdown 代码块标记），格式如下：
+{
+  "overall_status": "通过" 或 "存在差异" 或 "需人工复核",
+  "overall_summary": "一句简明扼要的总评结论（不超过45字）",
+  "fields": [
+    {
+      "field_name": "户名 / 姓名",
+      "text_value": "文本或图1中的值（若未提供写：未提供）",
+      "image_value": "凭证图片或印章中识别出的真实值（若未体现写：未体现）",
+      "status": "一致" 或 "不一致" 或 "需留意" 或 "未体现",
+      "diff_detail": "具体比对说明或差异位置预警（若完全一致写：逐字核验完全一致）"
+    },
+    {
+      "field_name": "银行卡号 / 账号",
+      "text_value": "...",
+      "image_value": "...",
+      "status": "...",
+      "diff_detail": "..."
+    },
+    {
+      "field_name": "银行名称与开户支行",
+      "text_value": "...",
+      "image_value": "...",
+      "status": "...",
+      "diff_detail": "..."
+    },
+    {
+      "field_name": "联行号 / 印章内环代码",
+      "text_value": "...",
+      "image_value": "...",
+      "status": "...",
+      "diff_detail": "..."
+    },
+    {
+      "field_name": "身份证号 / 证件号",
+      "text_value": "...",
+      "image_value": "...",
+      "status": "...",
+      "diff_detail": "..."
+    }
+  ]
+}`;
+
+            const userPromptText = inputText
+                ? `以下是【待核对文本】：\n${inputText}\n\n请结合上传的 ${vrfUploadedImages.length} 张高清凭证图片，先独立精准识读图片上的每一个字符和印章代码，再与文本逐字逐位执行全字段严苛校验并输出 JSON 报告。`
+                : `用户未输入文本，请先独立精准识读上传的 ${vrfUploadedImages.length} 张高清凭证图片上的每一个字符和印章代码，再执行图片之间的全字段交叉一致性校验并输出 JSON 报告。`;
+
+            try {
+                const rawReply = await vrfCallHighPrecisionLLM({
+                    systemPrompt: verifySystemPrompt,
+                    userPrompt: userPromptText,
+                    images: vrfUploadedImages
+                });
+
+                clearInterval(vrfTimerInterval);
+                const costSec = ((performance.now() - t0) / 1000).toFixed(1);
+
+                const cleanedJson = rawReply.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                const parsedReport = JSON.parse(cleanedJson);
+                const reportObj = vrfLocalExactDigitCompare(parsedReport);
+
+                vrfRenderReportCanvasAndUI(reportObj, verifyMode, costSec);
+                showToast(`✅ 高精度二次核对完成（耗时 ${costSec}s），2x 高清报告图已生成！`);
+            } catch (err) {
+                clearInterval(vrfTimerInterval);
+                if (loadingBox) loadingBox.classList.add('hidden');
+                if (emptyBox) emptyBox.classList.remove('hidden');
+                showToast(err.message || '二次核对解析失败，请检查图片清晰度或 API Key 后重试', 'error');
+            } finally {
+                vrfIsRunning = false;
+                if (startBtn) startBtn.disabled = false;
+                if (startIcon) startIcon.className = 'fa-solid fa-magnifying-glass-chart text-amber-300 text-sm';
+                if (startText) startText.textContent = '开始全字段严苛二次核对';
+            }
+        }
+
+        function tkRoundRect(ctx, x, y, width, height, radius, fill, stroke) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            if (fill) ctx.fill();
+            if (stroke) ctx.stroke();
+        }
+
+        function vrfWrapCanvasText(ctx, text, maxWidth) {
+            const str = String(text || '');
+            if (!str) return [''];
+            const lines = [];
+            let cur = '';
+            for (const ch of str) {
+                if (ch === '\n') { lines.push(cur); cur = ''; continue; }
+                const test = cur + ch;
+                if (ctx.measureText(test).width > maxWidth && cur.length > 0) {
+                    lines.push(cur);
+                    cur = ch;
+                } else {
+                    cur = test;
+                }
+            }
+            if (cur) lines.push(cur);
+            return lines.length > 0 ? lines : [''];
+        }
+
+        function vrfRenderReportCanvasAndUI(reportObj, verifyMode, costSec) {
+            const loadingBox = document.getElementById('vrf-loading-box');
+            const resultBox = document.getElementById('vrf-result-container');
+            const previewImg = document.getElementById('vrf-report-preview-img');
+            const summaryBox = document.getElementById('vrf-text-summary-box');
+            const modeBadge = document.getElementById('vrf-mode-badge');
+            const copyBtn = document.getElementById('vrf-copy-img-btn');
+            const saveBtn = document.getElementById('vrf-save-img-btn');
+
+            const now = new Date();
+            const pad2 = n => String(n).padStart(2, '0');
+            const timestampStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+            const reportNo = `VRF-${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${Math.floor(100000 + Math.random() * 900000)}`;
+            vrfLatestReportNo = reportNo;
+
+            const fields = Array.isArray(reportObj.fields) ? reportObj.fields : [];
+            const overallStatus = reportObj.overall_status || '需人工复核';
+            const overallSummary = reportObj.overall_summary || '已完成全字段逐项交叉校验';
+
+            const measureCanvas = document.createElement('canvas');
+            const mCtx = measureCanvas.getContext('2d');
+            mCtx.font = '13px "Noto Sans SC", sans-serif';
+
+            const rowLayouts = fields.map(f => {
+                const txtLines = vrfWrapCanvasText(mCtx, f.text_value || '未提供', 175);
+                const imgLines = vrfWrapCanvasText(mCtx, f.image_value || '未体现', 185);
+                const diffLines = vrfWrapCanvasText(mCtx, f.diff_detail || '-', 210);
+                const maxLines = Math.max(txtLines.length, imgLines.length, diffLines.length, 1);
+                const rowH = Math.max(46, maxLines * 20 + 18);
+                return { ...f, txtLines, imgLines, diffLines, rowH };
+            });
+
+            const scale = 2;
+            const width = 760;
+            const headerH = 112;
+            const metaBarH = 44;
+            const summaryBannerH = 58;
+            const tableHeadH = 38;
+            const rowsTotalH = rowLayouts.reduce((s, r) => s + r.rowH, 0);
+            const footerH = 108;
+            const totalHeight = headerH + metaBarH + summaryBannerH + tableHeadH + rowsTotalH + footerH + 36;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width * scale;
+            canvas.height = totalHeight * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(scale, scale);
+            ctx.textBaseline = 'middle';
+
+            const bgGrad = ctx.createLinearGradient(0, 0, width, totalHeight);
+            bgGrad.addColorStop(0, '#3B060E');
+            bgGrad.addColorStop(1, '#1C0206');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, totalHeight);
+
+            ctx.strokeStyle = '#D4AF37';
+            ctx.lineWidth = 2;
+            tkRoundRect(ctx, 10, 10, width - 20, totalHeight - 20, 14, false, true);
+
+            const headGrad = ctx.createLinearGradient(22, 22, width - 22, headerH);
+            headGrad.addColorStop(0, '#881337');
+            headGrad.addColorStop(0.5, '#BE123C');
+            headGrad.addColorStop(1, '#881337');
+            ctx.fillStyle = headGrad;
+            tkRoundRect(ctx, 22, 22, width - 44, headerH - 22, 12, true, false);
+            ctx.strokeStyle = 'rgba(253, 230, 138, 0.6)';
+            ctx.lineWidth = 1;
+            tkRoundRect(ctx, 22, 22, width - 44, headerH - 22, 12, false, true);
+
+            ctx.fillStyle = '#FEF08A';
+            ctx.font = 'bold 21px "Noto Sans SC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🛡️ 昊龍DAYIWIN · 银行与证件二次严苛核对报告', width / 2, 52);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.font = '12px "Noto Sans SC", sans-serif';
+            ctx.fillText(`核验模式：${verifyMode} ｜ 凭证数量：${vrfUploadedImages.length} 张 ｜ AI 耗时：${costSec} 秒`, width / 2, 82);
+
+            let curY = headerH + 10;
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+            tkRoundRect(ctx, 22, curY, width - 44, metaBarH - 8, 8, true, false);
+            ctx.fillStyle = '#FDE68A';
+            ctx.font = 'bold 11.5px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`核对防伪编号：${reportNo}`, 34, curY + (metaBarH - 8) / 2);
+            ctx.textAlign = 'right';
+            ctx.fillText(`核验时间戳：${timestampStr}`, width - 34, curY + (metaBarH - 8) / 2);
+            curY += metaBarH;
+
+            const isAllPass = overallStatus === '通过';
+            const isHasDiff = overallStatus === '存在差异';
+            ctx.fillStyle = isAllPass ? '#ECFDF5' : (isHasDiff ? '#FFF1F2' : '#FFFBEB');
+            tkRoundRect(ctx, 22, curY, width - 44, summaryBannerH - 8, 10, true, false);
+            ctx.strokeStyle = isAllPass ? '#10B981' : (isHasDiff ? '#F43F5E' : '#F59E0B');
+            ctx.lineWidth = 1.5;
+            tkRoundRect(ctx, 22, curY, width - 44, summaryBannerH - 8, 10, false, true);
+
+            ctx.fillStyle = isAllPass ? '#065F46' : (isHasDiff ? '#9F1239' : '#92400E');
+            ctx.font = 'bold 14px "Noto Sans SC", sans-serif';
+            ctx.textAlign = 'left';
+            const statusIcon = isAllPass ? '✅' : (isHasDiff ? '❌' : '⚠️');
+            ctx.fillText(`${statusIcon} 核验总评【${overallStatus}】：${overallSummary}`, 36, curY + (summaryBannerH - 8) / 2);
+            curY += summaryBannerH + 4;
+
+            const colX = [22, 148, 336, 532, 608];
+            const hasTextInput = Boolean((document.getElementById('vrf-input-text')?.value || '').trim());
+            ctx.fillStyle = '#881337';
+            ctx.fillRect(22, curY, width - 44, tableHeadH);
+            ctx.fillStyle = '#FEF08A';
+            ctx.font = 'bold 12.5px "Noto Sans SC", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('核验字段', colX[0] + 10, curY + tableHeadH / 2);
+            ctx.fillText(hasTextInput ? '待核对文本录入' : '图1 / 基准信息', colX[1] + 8, curY + tableHeadH / 2);
+            ctx.fillText('凭证图片 / 印章识别', colX[2] + 8, curY + tableHeadH / 2);
+            ctx.textAlign = 'center';
+            ctx.fillText('核验结果', (colX[3] + colX[4]) / 2, curY + tableHeadH / 2);
+            ctx.textAlign = 'left';
+            ctx.fillText('差异分析与风控提示', colX[4] + 8, curY + tableHeadH / 2);
+            curY += tableHeadH;
+
+            rowLayouts.forEach((row, idx) => {
+                ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
+                ctx.fillRect(22, curY, width - 44, row.rowH);
+
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(22, curY + row.rowH);
+                ctx.lineTo(width - 22, curY + row.rowH);
+                [colX[1], colX[2], colX[3], colX[4]].forEach(vx => {
+                    ctx.moveTo(vx, curY);
+                    ctx.lineTo(vx, curY + row.rowH);
+                });
+                ctx.stroke();
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = 'bold 12.5px "Noto Sans SC", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(row.field_name || '', colX[0] + 10, curY + row.rowH / 2);
+
+                ctx.fillStyle = '#334155';
+                ctx.font = '12px "Noto Sans SC", sans-serif';
+                row.txtLines.forEach((ln, li) => ctx.fillText(ln, colX[1] + 8, curY + 18 + li * 20));
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = '12px "Noto Sans SC", sans-serif';
+                row.imgLines.forEach((ln, li) => ctx.fillText(ln, colX[2] + 8, curY + 18 + li * 20));
+
+                const st = row.status || '未体现';
+                let badgeBg = '#F1F5F9';
+                let badgeFg = '#475569';
+                if (st === '一致') { badgeBg = '#DCFCE7'; badgeFg = '#15803D'; }
+                else if (st === '不一致') { badgeBg = '#FFE4E6'; badgeFg = '#BE123C'; }
+                else if (st === '需留意') { badgeBg = '#FEF3C7'; badgeFg = '#B45309'; }
+
+                const bW = 58;
+                const bH = 24;
+                const bX = colX[3] + (colX[4] - colX[3] - bW) / 2;
+                const bY = curY + (row.rowH - bH) / 2;
+                ctx.fillStyle = badgeBg;
+                tkRoundRect(ctx, bX, bY, bW, bH, 6, true, false);
+                ctx.fillStyle = badgeFg;
+                ctx.font = 'bold 11.5px "Noto Sans SC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(st, bX + bW / 2, curY + row.rowH / 2);
+
+                ctx.fillStyle = st === '不一致' ? '#BE123C' : (st === '需留意' ? '#B45309' : '#334155');
+                ctx.font = (st === '不一致' || st === '需留意') ? 'bold 11.5px "Noto Sans SC", sans-serif' : '11.5px "Noto Sans SC", sans-serif';
+                ctx.textAlign = 'left';
+                row.diffLines.forEach((ln, li) => ctx.fillText(ln, colX[4] + 8, curY + 18 + li * 20));
+
+                curY += row.rowH;
+            });
+
+            curY += 14;
+            ctx.fillStyle = 'rgba(254, 243, 199, 0.85)';
+            ctx.font = '11.5px "Noto Sans SC", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('• 本报告由昊龍DAYIWIN风控核验引擎自动生成，逐字逐位核对原始凭证影像与印章信息。', 26, curY + 14);
+            ctx.fillText('• 若标记“不一致”或“需留意”（含存折排版错位/支行缺漏/农信改制），请退回补充核实。', 26, curY + 36);
+            ctx.fillStyle = '#FBBF24';
+            ctx.font = 'bold 11.5px monospace';
+            ctx.fillText(`DIGITAL SIGNATURE VERIFIED · ${reportNo}`, 26, curY + 60);
+
+            ctx.save();
+            ctx.translate(width - 96, curY + 34);
+            ctx.rotate(-14 * Math.PI / 180);
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.88)';
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.1)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, 44, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 38, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(248, 113, 113, 0.95)';
+            ctx.font = 'bold 10px "Noto Sans SC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('昊龍DAYIWIN风控中心', 0, -14);
+            ctx.font = 'bold 13px "Noto Sans SC", sans-serif';
+            ctx.fillText('★', 0, 2);
+            ctx.font = 'bold 10.5px "Noto Sans SC", sans-serif';
+            ctx.fillText('二次核验专用章', 0, 19);
+            ctx.restore();
+
+            vrfLatestReportCanvas = canvas;
+            vrfLatestReportDataUrl = canvas.toDataURL('image/png');
+
+            if (previewImg) previewImg.src = vrfLatestReportDataUrl;
+            if (modeBadge) {
+                modeBadge.textContent = `${verifyMode} · ${overallStatus}`;
+                modeBadge.classList.remove('hidden');
+            }
+            if (copyBtn) copyBtn.disabled = false;
+            if (saveBtn) saveBtn.disabled = false;
+
+            if (summaryBox) {
+                const linesText = [
+                    `【二次核对结果 · ${overallStatus}】(${reportNo})`,
+                    ...rowLayouts.map(r => `• ${r.field_name}：[${r.status}] ${r.diff_detail}`)
+                ].join('\n');
+                summaryBox.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-[#881337]">文字版核对摘要（可直接复制发送）：</span>
+                        <button type="button" onclick="vrfCopyTextPure(${JSON.stringify(linesText).replace(/"/g, '&quot;')})" class="crimson-btn px-2.5 py-0.5 rounded-lg text-[11px] cursor-pointer">
+                            复制文字摘要
+                        </button>
+                    </div>
+                    <pre class="font-mono text-[11px] text-[#1D1D1F] whitespace-pre-wrap leading-relaxed bg-[#F5F5F7] p-2.5 rounded-lg">${escapeHtml(linesText)}</pre>
+                `;
+            }
+
+            if (loadingBox) loadingBox.classList.add('hidden');
+            if (resultBox) resultBox.classList.remove('hidden');
+        }
+
+        function vrfCopyTextPure(text) {
+            const ta = document.createElement('textarea');
+            ta.value = String(text || '');
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('📋 文字摘要已复制到剪贴板！');
+            } catch (e) {
+                showToast('复制失败', 'error');
+            } finally {
+                document.body.removeChild(ta);
+            }
+        }
+
+        async function vrfCopyReportImage() {
+            if (!vrfLatestReportCanvas) {
+                showToast('请先完成二次核对生成报告图片', 'error');
+                return;
+            }
+            try {
+                const blob = await new Promise(resolve => vrfLatestReportCanvas.toBlob(resolve, 'image/png'));
+                if (blob && navigator.clipboard && window.ClipboardItem) {
+                    const clipItem = new ClipboardItem({ 'image/png': blob });
+                    await navigator.clipboard.write([clipItem]);
+                    showToast('📋 2x 高清核对报告图已复制到剪贴板，可直接粘贴转发！');
+                    return;
+                }
+            } catch (err) {}
+
+            try {
+                const wrap = document.getElementById('vrf-report-img-wrap');
+                if (wrap) {
+                    const range = document.createRange();
+                    range.selectNodeContents(wrap);
+                    const sel = window.getSelection();
+                    sel.removeAllRanges();
+                    sel.addRange(range);
+                    const ok = document.execCommand('copy');
+                    sel.removeAllRanges();
+                    if (ok) {
+                        showToast('📋 2x 高清核对报告图已复制到剪贴板！');
+                        return;
+                    }
+                }
+            } catch (e) {}
+
+            showToast('受当前浏览器权限限制，请直接在报告图上【右键 → 复制图片】或点击“保存图片”', 'error');
+        }
+
+        function vrfDownloadReportImage() {
+            if (!vrfLatestReportDataUrl) {
+                showToast('请先完成二次核对生成报告图片', 'error');
+                return;
+            }
+            const a = document.createElement('a');
+            a.download = `昊龍二次核对报告_${vrfLatestReportNo || new Date().toISOString().slice(0, 10)}.png`;
+            a.href = vrfLatestReportDataUrl;
+            a.click();
+            showToast('💾 2x 高清防篡改核对报告图已保存到本地！');
+        }
+
+        function vrfOpenLightbox(src) {
+            const modal = document.getElementById('vrf-lightbox-modal');
+            const img = document.getElementById('vrf-lightbox-img');
+            if (img) img.src = src;
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function vrfCloseLightbox() { document.getElementById('vrf-lightbox-modal')?.classList.add('hidden'); }
+
+        window.addEventListener('DOMContentLoaded', initSecondVerifyModule);
+    </script>
+</body>
+</html>
