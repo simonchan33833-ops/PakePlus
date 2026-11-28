@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>通用荣誉证书与活动证明排版工作台</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 html2canvas 用于高清图片导出 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    /* 自定义字体回退栈：优先使用本地高清衬线体/宋体，确保证书与正式证明质感 */
+    .font-doc-serif {
+      font-family: "SimSun", "STSong", "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+    }
+    .font-doc-heading {
+      font-family: "STZhongsong", "SimSun", "Noto Serif SC", "Source Han Serif SC", serif;
+    }
+    .font-doc-kai {
+      font-family: "KaiTi", "STKaiti", "BiauKai", "Noto Serif SC", serif;
+    }
+
+    /* 纸张微纹理底纹 */
+    .paper-texture {
+      background-color: #fffefb;
+      background-image: 
+        radial-gradient(rgba(180, 155, 110, 0.06) 1px, transparent 0),
+        radial-gradient(rgba(180, 155, 110, 0.04) 1px, transparent 0);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    /* 优雅典藏双线边框 */
+    .border-classic-frame {
+      box-shadow: inset 0 0 0 14px #fffefb, inset 0 0 0 16px #b91c1c, inset 0 0 0 20px #fffefb, inset 0 0 0 21px #d97706;
+    }
+
+    /* 印章叠印质感 */
+    .stamp-overlay {
+      mix-blend-mode: multiply;
+      user-select: none;
+    }
+
+    /* 透明棋盘格背景（用于印章缩略图预览） */
+    .checkerboard-bg {
+      background-color: #f8fafc;
+      background-image: 
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%), 
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%), 
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+    }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden select-none">
+
+  <!-- 顶部导航工具栏 -->
+  <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20 shadow-sm">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-600 to-amber-600 flex items-center justify-center text-white shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold text-slate-800 tracking-tight flex items-center gap-2">
+          <span>通用荣誉证书与活动证明排版工作台</span>
+          <span class="text-[11px] font-normal px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">自动保存默认版</span>
+        </h1>
+        <p class="text-xs text-slate-500 hidden sm:block">可视化 A4 排版设计 · 实时自动记忆文字与印章 · 高清导出</p>
+      </div>
+    </div>
+
+    <!-- 右侧操作按钮组 -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <!-- 预设模板快速切换 -->
+      <select id="presetSelector" class="text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer">
+        <option value="charity">示例模板：公益活动荣誉证明</option>
+        <option value="volunteer">示例模板：社区志愿服务证明</option>
+        <option value="award">示例模板：年度优秀会员表彰</option>
+      </select>
+
+      <button id="btnSetDefault" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 active:scale-[0.99] transition shadow-xs cursor-pointer" title="手动立即保存当前文字与上传的印章为默认内容">
+        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+        </svg>
+        设为当前默认
+      </button>
+
+      <button id="btnResetDefault" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 active:scale-[0.99] transition shadow-xs cursor-pointer" title="清除已保存的默认配置并恢复初始状态">
+        恢复初始默认
+      </button>
+
+      <button id="btnSaveJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 active:scale-[0.99] transition shadow-xs cursor-pointer">
+        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+        </svg>
+        保存配置 (JSON)
+      </button>
+
+      <button id="btnLoadJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 active:scale-[0.99] transition shadow-xs cursor-pointer">
+        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        加载配置 (JSON)
+      </button>
+      <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+
+      <button id="btnExportPng" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-700 active:scale-[0.99] transition shadow-sm cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        导出高清 PNG 图片
+      </button>
+    </div>
+  </header>
+
+  <!-- 消息提示浮层 (替代 alert) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 主工作台双栏区域 -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    
+    <!-- 左侧参数配置表单区 -->
+    <aside class="w-full lg:w-[420px] xl:w-[450px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 overflow-y-auto p-5 space-y-6 shrink-0 h-1/2 lg:h-full select-text">
+      
+      <!-- 模块一：基本文书内容 -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-1.5 h-4 bg-rose-600 rounded-full"></span>
+            文书基础信息
+          </h2>
+          <span class="text-[11px] text-slate-400">输入即自动保存为下次默认</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">机构 / 组织抬头名称</label>
+            <input type="text" id="inputOrgName" value="阳光公益发展基金会" placeholder="例如：阳光公益发展基金会"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">文档编号 / 批号</label>
+              <input type="text" id="inputDocNumber" value="公基誉字〔2026〕第088号" placeholder="例如：公基誉字〔2026〕第088号"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">主题标题（可选副题）</label>
+              <input type="text" id="inputDocTitle" value="" placeholder="留空则不显示副标题"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-medium text-slate-600">正文内容（支持多行段落）</label>
+              <span class="text-[11px] text-slate-400">段首自动空两格排版</span>
+            </div>
+            <textarea id="inputBodyText" rows="5"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition leading-relaxed">兹证明叶华女士热心公益事业，积极参与社区关爱与教育助学志愿服务，表现优异。特发此证，以资鼓励。</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">落款单位名称</label>
+              <input type="text" id="inputFooterOrg" value="阳光公益发展基金会"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">落款日期</label>
+              <input type="date" id="inputFooterDate" value="2026-11-05"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模块二：版式与纸张装饰 -->
+      <section class="space-y-3.5 pt-2 border-t border-slate-200">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-1.5 h-4 bg-amber-500 rounded-full"></span>
+          版式与装饰样式
+        </h2>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">顶部分割线及边框装饰</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="decorStyle" value="star-line" checked class="peer sr-only" />
+              <div class="text-center py-2 px-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 text-slate-600 peer-checked:border-rose-600 peer-checked:bg-rose-50 peer-checked:text-rose-700 transition">
+                星标红线
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="decorStyle" value="double-line" class="peer sr-only" />
+              <div class="text-center py-2 px-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 text-slate-600 peer-checked:border-rose-600 peer-checked:bg-rose-50 peer-checked:text-rose-700 transition">
+                经典双横线
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="decorStyle" value="classic-border" class="peer sr-only" />
+              <div class="text-center py-2 px-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 text-slate-600 peer-checked:border-rose-600 peer-checked:bg-rose-50 peer-checked:text-rose-700 transition">
+                证书花边框
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="decorStyle" value="minimal" class="peer sr-only" />
+              <div class="text-center py-2 px-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 text-slate-600 peer-checked:border-rose-600 peer-checked:bg-rose-50 peer-checked:text-rose-700 transition">
+                简约无框
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <label class="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer hover:bg-slate-50">
+            <span class="text-xs font-medium text-slate-700">典雅纸张底纹</span>
+            <input type="checkbox" id="togglePaperTexture" checked class="w-4 h-4 accent-rose-600 rounded cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer hover:bg-slate-50">
+            <span class="text-xs font-medium text-slate-700">底部版记双横线</span>
+            <input type="checkbox" id="toggleFooterBar" checked class="w-4 h-4 accent-rose-600 rounded cursor-pointer" />
+          </label>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs text-slate-600 mb-1">
+            <span>正文字号大小</span>
+            <span id="valBodyFontSize" class="font-mono text-slate-500">18px</span>
+          </div>
+          <input type="range" id="inputBodyFontSize" min="14" max="24" value="18" class="w-full accent-rose-600 cursor-pointer" />
+        </div>
+      </section>
+
+      <!-- 模块三：自定义图片电子印章上传与调节 -->
+      <section class="space-y-3.5 pt-2 border-t border-slate-200 pb-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-1.5 h-4 bg-red-600 rounded-full"></span>
+            电子印章图片上传与调节
+          </h2>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <span class="text-xs text-slate-600">显示印章</span>
+            <input type="checkbox" id="toggleStamp" checked class="w-4 h-4 accent-rose-600 rounded cursor-pointer" />
+          </label>
+        </div>
+
+        <div id="stampControlsWrapper" class="space-y-3 transition-opacity duration-200">
+          <!-- 图片上传拖拽区 & 缩略图预览 -->
+          <div id="stampDropZone" class="border-2 border-dashed border-slate-300 hover:border-rose-400 rounded-xl p-3 bg-slate-50/70 transition cursor-pointer relative">
+            <input type="file" id="stampImageInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+            <div class="flex items-center gap-3.5">
+              <!-- 缩略图预览框 -->
+              <div class="w-16 h-16 rounded-lg checkerboard-bg border border-slate-200 shrink-0 flex items-center justify-center overflow-hidden p-1">
+                <img id="stampThumbPreview" alt="印章缩略图" class="max-w-full max-h-full object-contain" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <p id="stampUploadStatusText" class="text-xs font-semibold text-slate-700 truncate">
+                  点击或拖拽上传印章图片
+                </p>
+                <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                  支持 PNG / JPG / WEBP（推荐透明底 PNG）
+                </p>
+                <div class="flex items-center gap-2 mt-2">
+                  <button type="button" id="btnTriggerStampUpload" class="px-2.5 py-1 text-[11px] font-medium bg-rose-600 text-white rounded-md hover:bg-rose-700 transition cursor-pointer">
+                    选择图片
+                  </button>
+                  <button type="button" id="btnClearStampImage" class="px-2.5 py-1 text-[11px] font-medium bg-white text-slate-600 border border-slate-300 rounded-md hover:bg-slate-100 transition cursor-pointer">
+                    清除 / 恢复占位章
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 白色背景一键透明化工具 -->
+          <label class="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 bg-rose-50/40 cursor-pointer hover:bg-rose-50/70 transition">
+            <div>
+              <span class="block text-xs font-medium text-slate-700">自动去除图片纯白底色（转为透明底）</span>
+              <span class="block text-[10px] text-slate-500">上传白底 JPG/PNG 印章时可开启，防止遮挡正文文字</span>
+            </div>
+            <input type="checkbox" id="toggleRemoveWhiteBg" class="w-4 h-4 accent-rose-600 rounded cursor-pointer shrink-0 ml-2" />
+          </label>
+
+          <!-- 大小、位置、旋转、透明度滑块微调 -->
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2.5">
+            <div>
+              <div class="flex justify-between text-xs text-slate-600 mb-0.5">
+                <span>印章大小缩放</span>
+                <span id="valStampSize" class="font-mono text-slate-500">168px</span>
+              </div>
+              <input type="range" id="inputStampSize" min="80" max="260" value="168" class="w-full accent-rose-600 cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-slate-600 mb-0.5">
+                <span>水平位置微调 (X轴)</span>
+                <span id="valStampX" class="font-mono text-slate-500">0px</span>
+              </div>
+              <input type="range" id="inputStampX" min="-220" max="120" value="0" class="w-full accent-rose-600 cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-slate-600 mb-0.5">
+                <span>垂直位置微调 (Y轴)</span>
+                <span id="valStampY" class="font-mono text-slate-500">0px</span>
+              </div>
+              <input type="range" id="inputStampY" min="-220" max="120" value="0" class="w-full accent-rose-600 cursor-pointer" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-0.5">
+              <div>
+                <div class="flex justify-between text-xs text-slate-600 mb-0.5">
+                  <span>旋转角度</span>
+                  <span id="valStampRotate" class="font-mono text-slate-500">0°</span>
+                </div>
+                <input type="range" id="inputStampRotate" min="-180" max="180" value="0" class="w-full accent-rose-600 cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs text-slate-600 mb-0.5">
+                  <span>印章透明度</span>
+                  <span id="valStampOpacity" class="font-mono text-slate-500">95%</span>
+                </div>
+                <input type="range" id="inputStampOpacity" min="50" max="100" value="95" class="w-full accent-rose-600 cursor-pointer" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 右侧实时 A4 画布预览区 -->
+    <section class="flex-1 bg-slate-200/80 relative flex flex-col overflow-hidden h-1/2 lg:h-full">
+      <!-- 画布顶部缩放控制条 -->
+      <div class="bg-slate-100/90 backdrop-blur-xs border-b border-slate-300/70 px-4 py-2 flex items-center justify-between text-xs text-slate-600 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>标准 A4 竖版实时预览 (794 × 1123 px)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnZoomOut" type="button" class="px-2 py-1 bg-white border border-slate-300 rounded hover:bg-slate-50 cursor-pointer" title="缩小">－</button>
+          <span id="zoomLevelText" class="font-mono w-12 text-center">自动</span>
+          <button id="btnZoomIn" type="button" class="px-2 py-1 bg-white border border-slate-300 rounded hover:bg-slate-50 cursor-pointer" title="放大">＋</button>
+          <button id="btnZoomFit" type="button" class="px-2 py-1 bg-white border border-slate-300 rounded hover:bg-slate-50 cursor-pointer">适应窗口</button>
+        </div>
+      </div>
+
+      <!-- 滚动预览视口 -->
+      <div id="previewViewport" class="flex-1 overflow-auto p-6 sm:p-10 flex justify-center items-start">
+        <!-- 缩放包装层 -->
+        <div id="paperScaleWrapper" class="origin-top transition-transform duration-150 shadow-2xl">
+          
+          <!-- A4 纸张核心渲染画布 (固定标准 A4 像素比例 794x1123，确保导出绝对清晰整齐) -->
+          <div id="a4PaperCanvas" class="w-[794px] h-[1123px] bg-white paper-texture relative flex flex-col justify-between px-[76px] py-[82px] text-slate-900 overflow-hidden">
+            
+            <!-- 上半部分：红头标题 + 编号 + 分割线 + 正文 -->
+            <div>
+              <!-- 机构/组织抬头 -->
+              <header class="text-center pt-4">
+                <h1 id="previewOrgName" class="font-doc-heading text-[42px] font-bold tracking-[0.18em] text-[#d91b1b] leading-tight">
+                  阳光公益发展基金会
+                </h1>
+
+                <!-- 文档编号 -->
+                <p id="previewDocNumber" class="font-doc-serif text-[16px] text-slate-800 tracking-[0.08em] mt-5">
+                  公基誉字〔2026〕第088号
+                </p>
+
+                <!-- 顶部分割线容器 -->
+                <div id="previewHeaderDivider" class="mt-4 mb-7">
+                  <!-- 默认：星标红线 -->
+                  <div class="flex items-center justify-center gap-3">
+                    <div class="h-[2.5px] flex-1 bg-[#d91b1b]"></div>
+                    <svg class="w-6 h-6 text-[#d91b1b] shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+                    </svg>
+                    <div class="h-[2.5px] flex-1 bg-[#d91b1b]"></div>
+                  </div>
+                </div>
+              </header>
+
+              <!-- 证书/证明副主题标题 -->
+              <div id="previewDocTitleWrapper" class="text-center mb-8" style="display: none;">
+                <h2 id="previewDocTitle" class="font-doc-heading text-[28px] font-bold tracking-[0.22em] text-slate-900">
+                </h2>
+              </div>
+
+              <!-- 正文段落区 -->
+              <article id="previewBodyContainer" class="font-doc-serif text-[18px] leading-[2.1] text-slate-800 tracking-[0.04em] space-y-2 text-justify">
+                <!-- 动态渲染段落 -->
+              </article>
+            </div>
+
+            <!-- 下半部分：落款、动态图片印章及底部版记 -->
+            <div class="relative pb-6">
+              <!-- 右下角发文单位与日期落款 -->
+              <div class="relative flex flex-col items-end pr-8 mb-14">
+                <div class="text-center min-w-[240px] relative z-10">
+                  <p id="previewFooterOrg" class="font-doc-serif text-[19px] text-slate-900 tracking-[0.08em] leading-relaxed">
+                    阳光公益发展基金会
+                  </p>
+                  <p id="previewFooterDate" class="font-doc-serif text-[18px] text-slate-900 tracking-[0.06em] mt-1">
+                    2026年11月05日
+                  </p>
+                </div>
+
+                <!-- 自定义图片电子印章渲染层 -->
+                <div id="previewStampLayer" class="stamp-overlay absolute right-[36px] -top-[52px] w-[168px] h-[168px] pointer-events-none z-20 flex items-center justify-center">
+                  <img id="previewStampImg" alt="电子印章" class="w-full h-full object-contain select-none" />
+                </div>
+              </div>
+
+              <!-- 底部双线栏 -->
+              <div id="previewFooterBar" class="border-t-[1.5px] border-b-[1.5px] border-slate-700 py-2 px-6 flex items-center justify-between font-doc-serif text-[15px] text-slate-800 tracking-[0.06em]">
+                <span id="previewBarOrg">阳光公益发展基金会</span>
+                <span id="previewBarDate">2026年11月05日</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * 通用荣誉证书与活动证明排版工作台核心逻辑
+     * 支持自定义图片电子印章上传、纯白背景自动透明化、实时自动默认持久化、JSON 配置存档与 2 倍高清 PNG 导出
+     */
+
+    const STORAGE_KEY = "certificate_workbench_user_default_v2";
+
+    // 生成轻量级默认占位印章 Data URL（仅在用户尚未上传自定义印章时展示）
+    function createDefaultPlaceholderStampDataUrl() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+        <circle cx="110" cy="110" r="98" fill="none" stroke="#dc2626" stroke-width="5"/>
+        <circle cx="110" cy="110" r="90" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <g transform="translate(110, 92)" fill="#dc2626">
+          <circle cx="0" cy="0" r="11"/>
+          <g stroke="#dc2626" stroke-width="3.2" stroke-linecap="round">
+            <line x1="0" y1="-25" x2="0" y2="-17"/><line x1="0" y1="17" x2="0" y2="25"/>
+            <line x1="-25" y1="0" x2="-17" y2="0"/><line x1="17" y1="0" x2="25" y2="0"/>
+            <line x1="-18" y1="-18" x2="-12" y2="-12"/><line x1="12" y1="12" x2="18" y2="18"/>
+            <line x1="-18" y1="18" x2="-12" y2="12"/><line x1="12" y1="-12" x2="18" y2="-18"/>
+          </g>
+        </g>
+        <text x="110" y="148" text-anchor="middle" fill="#dc2626" font-size="18" font-weight="bold" font-family="SimSun, STSong, serif" letter-spacing="3">活动专用章</text>
+        <text x="110" y="170" text-anchor="middle" fill="#dc2626" font-size="10" font-family="sans-serif" opacity="0.75">（请上传自定义印章）</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const DEFAULT_PLACEHOLDER_STAMP = createDefaultPlaceholderStampDataUrl();
+
+    // 预置合规示例模板数据
+    const PRESETS = {
+      charity: {
+        orgName: "阳光公益发展基金会",
+        docNumber: "公基誉字〔2026〕第088号",
+        docTitle: "",
+        bodyText: "兹证明叶华女士热心公益事业，积极参与社区关爱与教育助学志愿服务，表现优异。特发此证，以资鼓励。",
+        footerOrg: "阳光公益发展基金会",
+        footerDate: "2026-11-05",
+        decorStyle: "star-line",
+        paperTexture: true,
+        footerBar: true,
+        bodyFontSize: 18,
+        stampEnabled: true,
+        stampSize: 168,
+        stampX: 0,
+        stampY: 0,
+        stampRotate: 0,
+        stampOpacity: 95,
+        removeWhiteBg: false,
+        stampImageDataUrl: null
+      },
+      volunteer: {
+        orgName: "星海社区志愿者协会",
+        docNumber: "星志证〔2026〕042号",
+        docTitle: "社会实践与志愿服务证明",
+        bodyText: "兹证明陈宇航同学于2026年10月至11月期间，积极参加本协会组织的“银龄数字助老”社区公益志愿服务活动，累计服务时长 36 小时。\n服务期间工作认真负责、热情周到，表现优异，特发此证明。",
+        footerOrg: "星海社区志愿者协会",
+        footerDate: "2026-11-28",
+        decorStyle: "double-line",
+        paperTexture: true,
+        footerBar: true,
+        bodyFontSize: 18,
+        stampEnabled: true,
+        stampSize: 168,
+        stampX: 0,
+        stampY: 0,
+        stampRotate: -5,
+        stampOpacity: 95,
+        removeWhiteBg: false,
+        stampImageDataUrl: null
+      },
+      award: {
+        orgName: "未来青年创新联盟",
+        docNumber: "青创奖〔2026〕第19号",
+        docTitle: "年度卓越贡献荣誉证书",
+        bodyText: "鉴于苏明远先生在2026年度“绿色校园与低碳创意设计大赛”筹备及评审工作中的突出贡献，经联盟理事会一致评议，授予“年度优秀指导专家”荣誉称号。\n特颁此证，以资表彰。",
+        footerOrg: "未来青年创新联盟理事会",
+        footerDate: "2026-11-28",
+        decorStyle: "classic-border",
+        paperTexture: true,
+        footerBar: false,
+        bodyFontSize: 19,
+        stampEnabled: true,
+        stampSize: 175,
+        stampX: -10,
+        stampY: 4,
+        stampRotate: -8,
+        stampOpacity: 95,
+        removeWhiteBg: false,
+        stampImageDataUrl: null
+      }
+    };
+
+    // 当前印章状态
+    let stampState = {
+      rawDataUrl: null,
+      processedDataUrl: null
+    };
+
+    // DOM 元素缓存
+    const els = {
+      inputOrgName: document.getElementById("inputOrgName"),
+      inputDocNumber: document.getElementById("inputDocNumber"),
+      inputDocTitle: document.getElementById("inputDocTitle"),
+      inputBodyText: document.getElementById("inputBodyText"),
+      inputFooterOrg: document.getElementById("inputFooterOrg"),
+      inputFooterDate: document.getElementById("inputFooterDate"),
+      togglePaperTexture: document.getElementById("togglePaperTexture"),
+      toggleFooterBar: document.getElementById("toggleFooterBar"),
+      inputBodyFontSize: document.getElementById("inputBodyFontSize"),
+      valBodyFontSize: document.getElementById("valBodyFontSize"),
+
+      toggleStamp: document.getElementById("toggleStamp"),
+      stampControlsWrapper: document.getElementById("stampControlsWrapper"),
+      stampDropZone: document.getElementById("stampDropZone"),
+      stampImageInput: document.getElementById("stampImageInput"),
+      stampThumbPreview: document.getElementById("stampThumbPreview"),
+      stampUploadStatusText: document.getElementById("stampUploadStatusText"),
+      btnTriggerStampUpload: document.getElementById("btnTriggerStampUpload"),
+      btnClearStampImage: document.getElementById("btnClearStampImage"),
+      toggleRemoveWhiteBg: document.getElementById("toggleRemoveWhiteBg"),
+      inputStampSize: document.getElementById("inputStampSize"),
+      inputStampX: document.getElementById("inputStampX"),
+      inputStampY: document.getElementById("inputStampY"),
+      inputStampRotate: document.getElementById("inputStampRotate"),
+      inputStampOpacity: document.getElementById("inputStampOpacity"),
+      valStampSize: document.getElementById("valStampSize"),
+      valStampX: document.getElementById("valStampX"),
+      valStampY: document.getElementById("valStampY"),
+      valStampRotate: document.getElementById("valStampRotate"),
+      valStampOpacity: document.getElementById("valStampOpacity"),
+
+      a4PaperCanvas: document.getElementById("a4PaperCanvas"),
+      previewOrgName: document.getElementById("previewOrgName"),
+      previewDocNumber: document.getElementById("previewDocNumber"),
+      previewHeaderDivider: document.getElementById("previewHeaderDivider"),
+      previewDocTitleWrapper: document.getElementById("previewDocTitleWrapper"),
+      previewDocTitle: document.getElementById("previewDocTitle"),
+      previewBodyContainer: document.getElementById("previewBodyContainer"),
+      previewFooterOrg: document.getElementById("previewFooterOrg"),
+      previewFooterDate: document.getElementById("previewFooterDate"),
+      previewFooterBar: document.getElementById("previewFooterBar"),
+      previewBarOrg: document.getElementById("previewBarOrg"),
+      previewBarDate: document.getElementById("previewBarDate"),
+      previewStampLayer: document.getElementById("previewStampLayer"),
+      previewStampImg: document.getElementById("previewStampImg")
+    };
+
+    // 格式化日期：YYYY-MM-DD -> YYYY年MM月DD日
+    function formatChineseDate(dateStr) {
+      if (!dateStr) return "";
+      const parts = dateStr.split("-");
+      if (parts.length !== 3) return dateStr;
+      return `${parts[0]}年${parts[1]}月${parts[2]}日`;
+    }
+
+    // 自定义非阻塞 Toast 消息提示
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const colors = {
+        success: "bg-emerald-600 text-white",
+        error: "bg-rose-600 text-white",
+        info: "bg-slate-800 text-white"
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // 获取当前选中的装饰样式
+    function getSelectedDecorStyle() {
+      const checked = document.querySelector('input[name="decorStyle"]:checked');
+      return checked ? checked.value : "star-line";
+    }
+
+    // 离屏 Canvas 处理图片纯白背景透明化（r>235 && g>235 && b>235 -> alpha=0）
+    function processRemoveWhiteBackground(dataUrl) {
+      return new Promise((resolve) => {
+        if (!dataUrl || dataUrl.startsWith("data:image/svg+xml")) {
+          resolve(dataUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+
+            for (let i = 0; i < data.length; i += 4) {
+              const r = data[i];
+              const g = data[i + 1];
+              const b = data[i + 2];
+              if (r > 235 && g > 235 && b > 235) {
+                data[i + 3] = 0;
+              }
+            }
+            ctx.putImageData(imageData, 0, 0);
+            resolve(canvas.toDataURL("image/png"));
+          } catch (err) {
+            console.warn("去白底处理失败，回退至原图:", err);
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    // 压缩上传的印章图片以便安全存入 localStorage 自动默认缓存
+    function compressStampImageForStorage(dataUrl, maxDim = 600) {
+      return new Promise((resolve) => {
+        if (!dataUrl || dataUrl.startsWith("data:image/svg+xml")) {
+          resolve(dataUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            resolve(canvas.toDataURL("image/png"));
+          } catch (e) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    // 自动静默保存当前全部内容、版式参数与上传印章为下次打开默认值
+    function autoSaveDefaultConfig() {
+      try {
+        const config = getCurrentConfig();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      } catch (err) {
+        try {
+          const fallbackConfig = getCurrentConfig();
+          fallbackConfig.stampImageDataUrl = null;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(fallbackConfig));
+        } catch (innerErr) {}
+      }
+    }
+
+    // 刷新印章图片源（根据是否上传及是否开启去白底）
+    async function refreshStampImageSource() {
+      if (!stampState.rawDataUrl) {
+        stampState.processedDataUrl = null;
+        els.stampThumbPreview.src = DEFAULT_PLACEHOLDER_STAMP;
+        els.previewStampImg.src = DEFAULT_PLACEHOLDER_STAMP;
+        els.stampUploadStatusText.textContent = "当前使用默认占位章（点击上传自定义印章）";
+        return;
+      }
+
+      els.stampUploadStatusText.textContent = "已加载自定义印章图片（已自动保存为默认）";
+      if (els.toggleRemoveWhiteBg.checked) {
+        const transparentUrl = await processRemoveWhiteBackground(stampState.rawDataUrl);
+        stampState.processedDataUrl = transparentUrl;
+        els.stampThumbPreview.src = transparentUrl;
+        els.previewStampImg.src = transparentUrl;
+      } else {
+        stampState.processedDataUrl = stampState.rawDataUrl;
+        els.stampThumbPreview.src = stampState.rawDataUrl;
+        els.previewStampImg.src = stampState.rawDataUrl;
+      }
+    }
+
+    // 处理用户选择的印章图片文件
+    function handleStampFileUpload(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showToast("请上传有效的图片文件（PNG / JPG / WEBP）", "error");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const compressed = await compressStampImageForStorage(e.target.result, 600);
+        stampState.rawDataUrl = compressed;
+        await refreshStampImageSource();
+        renderPreview();
+        autoSaveDefaultConfig();
+        showToast("自定义印章图片已加载并自动保存为默认！", "success");
+      };
+      reader.onerror = () => {
+        showToast("读取图片文件失败，请重试", "error");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 核心渲染更新函数：将表单状态同步到右侧 A4 预览画布
+    function renderPreview() {
+      const orgName = els.inputOrgName.value.trim() || " ";
+      const docNum = els.inputDocNumber.value.trim();
+      const docTitle = els.inputDocTitle.value.trim();
+      const footerOrg = els.inputFooterOrg.value.trim() || orgName;
+      const formattedDate = formatChineseDate(els.inputFooterDate.value);
+
+      els.previewOrgName.textContent = orgName;
+      els.previewDocNumber.textContent = docNum;
+      els.previewDocNumber.style.display = docNum ? "block" : "none";
+
+      els.previewDocTitle.textContent = docTitle;
+      els.previewDocTitleWrapper.style.display = docTitle ? "block" : "none";
+
+      const rawBody = els.inputBodyText.value;
+      const lines = rawBody.split(/\r?\n/).filter(line => line.trim() !== "");
+      els.previewBodyContainer.innerHTML = "";
+      els.previewBodyContainer.style.fontSize = `${els.inputBodyFontSize.value}px`;
+      els.valBodyFontSize.textContent = `${els.inputBodyFontSize.value}px`;
+
+      lines.forEach(line => {
+        const p = document.createElement("p");
+        p.style.textIndent = "2em";
+        p.textContent = line.trim();
+        els.previewBodyContainer.appendChild(p);
+      });
+
+      els.previewFooterOrg.textContent = footerOrg;
+      els.previewFooterDate.textContent = formattedDate;
+      els.previewBarOrg.textContent = footerOrg;
+      els.previewBarDate.textContent = formattedDate || "";
+      els.previewFooterBar.style.display = els.toggleFooterBar.checked ? "flex" : "none";
+
+      if (els.togglePaperTexture.checked) {
+        els.a4PaperCanvas.classList.add("paper-texture");
+      } else {
+        els.a4PaperCanvas.classList.remove("paper-texture");
+      }
+
+      const decorStyle = getSelectedDecorStyle();
+      els.a4PaperCanvas.classList.remove("border-classic-frame");
+
+      if (decorStyle === "star-line") {
+        els.previewHeaderDivider.innerHTML = `
+          <div class="flex items-center justify-center gap-3">
+            <div class="h-[2.5px] flex-1 bg-[#d91b1b]"></div>
+            <svg class="w-6 h-6 text-[#d91b1b] shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+            </svg>
+            <div class="h-[2.5px] flex-1 bg-[#d91b1b]"></div>
+          </div>`;
+      } else if (decorStyle === "double-line") {
+        els.previewHeaderDivider.innerHTML = `
+          <div class="space-y-1">
+            <div class="h-[3px] w-full bg-[#d91b1b]"></div>
+            <div class="h-[1px] w-full bg-[#d91b1b]"></div>
+          </div>`;
+      } else if (decorStyle === "classic-border") {
+        els.a4PaperCanvas.classList.add("border-classic-frame");
+        els.previewHeaderDivider.innerHTML = `
+          <div class="flex items-center justify-center gap-2">
+            <div class="h-[1.5px] w-24 bg-amber-600/70"></div>
+            <div class="w-2 h-2 rotate-45 bg-amber-600"></div>
+            <div class="h-[1.5px] w-24 bg-amber-600/70"></div>
+          </div>`;
+      } else if (decorStyle === "minimal") {
+        els.previewHeaderDivider.innerHTML = `<div class="h-2"></div>`;
+      }
+
+      const stampEnabled = els.toggleStamp.checked;
+      els.previewStampLayer.style.display = stampEnabled ? "flex" : "none";
+      els.stampControlsWrapper.style.opacity = stampEnabled ? "1" : "0.45";
+      els.stampControlsWrapper.style.pointerEvents = stampEnabled ? "auto" : "none";
+
+      if (stampEnabled) {
+        const size = Number(els.inputStampSize.value);
+        const x = Number(els.inputStampX.value);
+        const y = Number(els.inputStampY.value);
+        const rot = Number(els.inputStampRotate.value);
+        const opacity = Number(els.inputStampOpacity.value);
+
+        els.valStampSize.textContent = `${size}px`;
+        els.valStampX.textContent = `${x}px`;
+        els.valStampY.textContent = `${y}px`;
+        els.valStampRotate.textContent = `${rot}°`;
+        els.valStampOpacity.textContent = `${opacity}%`;
+
+        els.previewStampLayer.style.width = `${size}px`;
+        els.previewStampLayer.style.height = `${size}px`;
+        els.previewStampLayer.style.opacity = (opacity / 100).toFixed(2);
+        els.previewStampLayer.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg)`;
+      }
+    }
+
+    // 导出与读取状态对象
+    function getCurrentConfig() {
+      return {
+        version: "2.0",
+        orgName: els.inputOrgName.value,
+        docNumber: els.inputDocNumber.value,
+        docTitle: els.inputDocTitle.value,
+        bodyText: els.inputBodyText.value,
+        footerOrg: els.inputFooterOrg.value,
+        footerDate: els.inputFooterDate.value,
+        decorStyle: getSelectedDecorStyle(),
+        paperTexture: els.togglePaperTexture.checked,
+        footerBar: els.toggleFooterBar.checked,
+        bodyFontSize: Number(els.inputBodyFontSize.value),
+        stampEnabled: els.toggleStamp.checked,
+        stampSize: Number(els.inputStampSize.value),
+        stampX: Number(els.inputStampX.value),
+        stampY: Number(els.inputStampY.value),
+        stampRotate: Number(els.inputStampRotate.value),
+        stampOpacity: Number(els.inputStampOpacity.value),
+        removeWhiteBg: els.toggleRemoveWhiteBg.checked,
+        stampImageDataUrl: stampState.rawDataUrl
+      };
+    }
+
+    async function applyConfig(cfg, keepCurrentStampIfEmpty = false) {
+      if (!cfg) return;
+      els.inputOrgName.value = cfg.orgName ?? "";
+      els.inputDocNumber.value = cfg.docNumber ?? "";
+      els.inputDocTitle.value = cfg.docTitle ?? "";
+      els.inputBodyText.value = cfg.bodyText ?? "";
+      els.inputFooterOrg.value = cfg.footerOrg ?? "";
+      els.inputFooterDate.value = cfg.footerDate ?? "2026-11-05";
+
+      const radio = document.querySelector(`input[name="decorStyle"][value="${cfg.decorStyle || "star-line"}"]`);
+      if (radio) radio.checked = true;
+
+      els.togglePaperTexture.checked = cfg.paperTexture !== false;
+      els.toggleFooterBar.checked = cfg.footerBar !== false;
+      els.inputBodyFontSize.value = cfg.bodyFontSize ?? 18;
+
+      els.toggleStamp.checked = cfg.stampEnabled !== false;
+      els.inputStampSize.value = cfg.stampSize ?? 168;
+      els.inputStampX.value = cfg.stampX ?? 0;
+      els.inputStampY.value = cfg.stampY ?? 0;
+      els.inputStampRotate.value = cfg.stampRotate ?? 0;
+      els.inputStampOpacity.value = cfg.stampOpacity ?? 95;
+      els.toggleRemoveWhiteBg.checked = Boolean(cfg.removeWhiteBg);
+
+      if (cfg.stampImageDataUrl) {
+        stampState.rawDataUrl = cfg.stampImageDataUrl;
+      } else if (!keepCurrentStampIfEmpty) {
+        stampState.rawDataUrl = null;
+      }
+
+      await refreshStampImageSource();
+      renderPreview();
+    }
+
+    // 预览区自适应缩放控制
+    let currentZoom = null;
+    const viewport = document.getElementById("previewViewport");
+    const scaleWrapper = document.getElementById("paperScaleWrapper");
+    const zoomLevelText = document.getElementById("zoomLevelText");
+
+    function updateCanvasScale() {
+      const availWidth = viewport.clientWidth - 48;
+      let scale = currentZoom;
+      if (scale === null) {
+        scale = Math.min(1, Math.max(0.35, availWidth / 794));
+        zoomLevelText.textContent = `${Math.round(scale * 100)}%`;
+      } else {
+        zoomLevelText.textContent = `${Math.round(scale * 100)}%`;
+      }
+      scaleWrapper.style.transform = `scale(${scale})`;
+      scaleWrapper.style.marginBottom = `${(1123 * scale) - 1123}px`;
+    }
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => {
+      const base = currentZoom ?? Math.min(1, (viewport.clientWidth - 48) / 794);
+      currentZoom = Math.min(1.5, Number((base + 0.1).toFixed(2)));
+      updateCanvasScale();
+    });
+
+    document.getElementById("btnZoomOut").addEventListener("click", () => {
+      const base = currentZoom ?? Math.min(1, (viewport.clientWidth - 48) / 794);
+      currentZoom = Math.max(0.3, Number((base - 0.1).toFixed(2)));
+      updateCanvasScale();
+    });
+
+    document.getElementById("btnZoomFit").addEventListener("click", () => {
+      currentZoom = null;
+      updateCanvasScale();
+    });
+
+    window.addEventListener("resize", updateCanvasScale);
+
+    // 绑定所有表单输入监听（实时同步预览并自动保存为下次默认）
+    const allInputs = document.querySelectorAll("aside input:not([type='file']), aside textarea, aside select");
+    allInputs.forEach(el => {
+      el.addEventListener("input", () => {
+        renderPreview();
+        autoSaveDefaultConfig();
+      });
+      el.addEventListener("change", () => {
+        renderPreview();
+        autoSaveDefaultConfig();
+      });
+    });
+
+    // 印章图片上传与拖拽交互事件
+    els.btnTriggerStampUpload.addEventListener("click", (e) => {
+      e.stopPropagation();
+      els.stampImageInput.value = "";
+      els.stampImageInput.click();
+    });
+
+    els.stampDropZone.addEventListener("click", () => {
+      els.stampImageInput.value = "";
+      els.stampImageInput.click();
+    });
+
+    els.stampImageInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleStampFileUpload(e.target.files[0]);
+      }
+    });
+
+    els.stampDropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      els.stampDropZone.classList.add("border-rose-500", "bg-rose-50/60");
+    });
+
+    els.stampDropZone.addEventListener("dragleave", () => {
+      els.stampDropZone.classList.remove("border-rose-500", "bg-rose-50/60");
+    });
+
+    els.stampDropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      els.stampDropZone.classList.remove("border-rose-500", "bg-rose-50/60");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleStampFileUpload(e.dataTransfer.files[0]);
+      }
+    });
+
+    // 清除上传印章，恢复默认占位图
+    els.btnClearStampImage.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      stampState.rawDataUrl = null;
+      els.toggleRemoveWhiteBg.checked = false;
+      await refreshStampImageSource();
+      renderPreview();
+      autoSaveDefaultConfig();
+      showToast("已清除上传图片并恢复默认占位印章", "info");
+    });
+
+    // 自动去除白色背景复选框切换
+    els.toggleRemoveWhiteBg.addEventListener("change", async () => {
+      if (!stampState.rawDataUrl && els.toggleRemoveWhiteBg.checked) {
+        showToast("请先上传印章图片后再启用去白底功能", "info");
+        els.toggleRemoveWhiteBg.checked = false;
+        return;
+      }
+      await refreshStampImageSource();
+      renderPreview();
+      autoSaveDefaultConfig();
+    });
+
+    // 设为当前默认（保存到 localStorage，包含上传印章图片）
+    document.getElementById("btnSetDefault").addEventListener("click", () => {
+      try {
+        const config = getCurrentConfig();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+        showToast("已将当前信息与印章设为默认显示！", "success");
+      } catch (err) {
+        try {
+          const fallbackConfig = getCurrentConfig();
+          fallbackConfig.stampImageDataUrl = null;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(fallbackConfig));
+          showToast("图片体积较大，已保存文字默认配置（建议同时导出 JSON 备份印章）", "info");
+        } catch (innerErr) {
+          showToast("保存默认配置失败：" + innerErr.message, "error");
+        }
+      }
+    });
+
+    // 恢复初始默认
+    document.getElementById("btnResetDefault").addEventListener("click", async () => {
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById("presetSelector").value = "charity";
+      await applyConfig(PRESETS.charity, false);
+      showToast("已恢复为系统初始默认配置", "info");
+    });
+
+    // 预设模板下拉切换（保留用户已上传的自定义印章图片）
+    document.getElementById("presetSelector").addEventListener("change", async (e) => {
+      const preset = PRESETS[e.target.value];
+      if (preset) {
+        await applyConfig(preset, true);
+        autoSaveDefaultConfig();
+        showToast("已切换示例模板并自动保存", "info");
+      }
+    });
+
+    // 保存配置 (JSON)
+    document.getElementById("btnSaveJson").addEventListener("click", () => {
+      try {
+        const config = getCurrentConfig();
+        const blob = new Blob([JSON.stringify(config, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const safeName = (config.docTitle || config.orgName || "证书配置").replace(/[\\/:*?"<>|]/g, "_");
+        a.href = url;
+        a.download = `${safeName}_${config.footerDate || "template"}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("模板配置 JSON（含印章）已保存下载", "success");
+      } catch (err) {
+        showToast("保存配置失败：" + err.message, "error");
+      }
+    });
+
+    // 加载配置 (JSON)
+    const jsonFileInput = document.getElementById("jsonFileInput");
+    document.getElementById("btnLoadJson").addEventListener("click", () => {
+      jsonFileInput.value = "";
+      jsonFileInput.click();
+    });
+
+    jsonFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          await applyConfig(parsed, false);
+          autoSaveDefaultConfig();
+          showToast("已成功加载本地 JSON 模板配置并设为默认", "success");
+        } catch (err) {
+          showToast("无效的 JSON 配置文件", "error");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // 导出 2 倍高清 PNG 图片
+    document.getElementById("btnExportPng").addEventListener("click", async () => {
+      const btn = document.getElementById("btnExportPng");
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> 正在渲染高清图...`;
+
+      const prevTransform = scaleWrapper.style.transform;
+      const prevMargin = scaleWrapper.style.marginBottom;
+      scaleWrapper.style.transform = "scale(1)";
+      scaleWrapper.style.marginBottom = "0px";
+
+      try {
+        await new Promise(r => setTimeout(r, 80));
+        const canvas = await html2canvas(els.a4PaperCanvas, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false
+        });
+
+        const dataUrl = canvas.toDataURL("image/png", 1.0);
+        const link = document.createElement("a");
+        const title = (els.inputDocTitle.value || els.inputOrgName.value || "荣誉证书").replace(/[\\/:*?"<>|]/g, "_");
+        link.download = `${title}_高清版.png`;
+        link.href = dataUrl;
+        link.click();
+        showToast("2倍高清 PNG 图片已导出！", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("图片渲染导出失败，请重试", "error");
+      } finally {
+        scaleWrapper.style.transform = prevTransform;
+        scaleWrapper.style.marginBottom = prevMargin;
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    });
+
+    // 页面初始化：优先加载用户保存的默认配置，否则加载初始示例配置
+    window.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          await applyConfig(JSON.parse(saved), false);
+        } else {
+          await applyConfig(PRESETS.charity, false);
+        }
+      } catch (e) {
+        await applyConfig(PRESETS.charity, false);
+      }
+      updateCanvasScale();
+    });
+  </script>
+</body>
+</html>
