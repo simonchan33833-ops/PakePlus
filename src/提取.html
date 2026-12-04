@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>银行卡 / 存折 & 身份证极速信息提取系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans SC", "PingFang SC", sans-serif;
+            background: #FAFAFC;
+            color: #1D1D1F;
+            margin: 0;
+            padding: 12px;
+        }
+        .gold-btn {
+            background: linear-gradient(180deg, #E11D48 0%, #BE123C 100%);
+            color: #FFFFFF;
+            font-weight: 600;
+            border: 1px solid rgba(190, 18, 60, 0.85);
+            box-shadow: 0 2px 8px rgba(225, 29, 72, 0.25);
+            transition: all 0.2s ease;
+        }
+        .gold-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #F43F5E 0%, #E11D48 100%);
+        }
+        .crimson-btn {
+            background: #FFFFFF;
+            border: 1px solid #E5E5EA;
+            color: #BE123C;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .crimson-btn:hover {
+            background: #FFF1F2;
+            border-color: #FDA4AF;
+            color: #9F1239;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); border-radius: 9999px; }
+    </style>
+</head>
+<body>
+    <div class="max-w-[1680px] mx-auto space-y-4">
+        <!-- 顶部标题与快捷控制栏 -->
+        <div class="p-4 rounded-2xl bg-gradient-to-r from-[#580b18] via-[#881337] to-[#4a0712] text-white border border-amber-300/40 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-rose-600 text-[#3B060E] flex items-center justify-center text-lg shadow-sm shrink-0">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-sm md:text-base font-bold text-amber-50">银行卡 / 存折 & 身份证极速信息提取系统</h3>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-[11px] font-semibold">
+                            2400px超清 · JSON防串行 · Luhn卡号验真
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-amber-100/80 mt-0.5">首选高精度视觉引擎、结构化 JSON 防错输出、银联卡号 Luhn 校验及 12 位联行号精查</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div id="ext-api-key-box" class="flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded-xl border border-amber-300/35" title="输入 OpenRouter(sk-or-...) 或 Gemini API Key">
+                    <i class="fa-solid fa-key text-amber-300 text-[11px]"></i>
+                    <input type="password" id="ext-inline-api-key" placeholder="API Key (sk-or-... 或 Gemini)" onchange="extSaveInlineApiKey()" class="w-36 sm:w-44 bg-transparent text-xs text-amber-100 placeholder-amber-200/50 font-mono focus:outline-none">
+                </div>
+
+                <div id="ext-base-url-box" class="flex items-center gap-1.5 bg-black/30 px-2.5 py-1 rounded-xl border border-amber-300/35" title="选填：自定义中转代理地址，留空自动识别 OpenRouter 或 Google 官方">
+                    <i class="fa-solid fa-link text-amber-300 text-[11px]"></i>
+                    <input type="text" id="ext-inline-base-url" placeholder="中转地址(选填，留空自动)" onchange="extSaveInlineBaseUrl()" class="w-36 sm:w-44 bg-transparent text-xs text-amber-100 placeholder-amber-200/50 font-mono focus:outline-none">
+                </div>
+
+                <div class="flex items-center gap-1 bg-black/30 px-2 py-1 rounded-xl border border-amber-300/35" title="高精度视觉模型选择">
+                    <i class="fa-solid fa-robot text-amber-300 text-[11px]"></i>
+                    <select id="ext-model-select" onchange="extSaveModelSelect()" class="bg-transparent text-xs text-amber-100 font-mono focus:outline-none cursor-pointer">
+                        <option value="auto" class="bg-[#3B060E] text-amber-100">高精度优选(2.5-pro/flash)</option>
+                        <option value="google/gemini-2.5-pro" class="bg-[#3B060E] text-amber-100">google/gemini-2.5-pro</option>
+                        <option value="google/gemini-2.5-flash" class="bg-[#3B060E] text-amber-100">google/gemini-2.5-flash</option>
+                        <option value="google/gemini-3-flash-preview" class="bg-[#3B060E] text-amber-100">google/gemini-3-flash-preview</option>
+                        <option value="openai/gpt-4o-mini" class="bg-[#3B060E] text-amber-100">openai/gpt-4o-mini</option>
+                        <option value="qwen/qwen2.5-vl-72b-instruct" class="bg-[#3B060E] text-amber-100">qwen/qwen2.5-vl-72b</option>
+                    </select>
+                </div>
+
+                <label class="inline-flex items-center cursor-pointer gap-2 bg-black/25 hover:bg-black/35 px-3 py-1.5 rounded-xl border border-amber-300/30 transition">
+                    <input type="checkbox" id="ext-auto-toggle" checked class="sr-only peer">
+                    <div class="w-8 h-4 bg-rose-950 border border-amber-300/40 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-amber-100 after:rounded-full after:h-3 after:w-3 after:transition-all relative peer-checked:bg-amber-500"></div>
+                    <span class="text-xs font-medium text-amber-100">粘贴/上传后自动提取</span>
+                </label>
+
+                <button type="button" onclick="extOpenRulesModal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-amber-300/35 text-xs text-amber-100 font-medium flex items-center gap-1.5 cursor-pointer transition">
+                    <i class="fa-solid fa-circle-info text-amber-300"></i> 输出规范说明
+                </button>
+            </div>
+        </div>
+
+        <!-- 主体左右双栏工作台 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <!-- 左侧（5列）：快捷图片上传与队列预览 -->
+            <div class="lg:col-span-5 bg-[#F5F5F7] border border-[#E5E5EA] rounded-2xl p-4 flex flex-col justify-between space-y-3.5">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-[#1D1D1F] flex items-center gap-1.5">
+                            <i class="fa-solid fa-images text-rose-600"></i> 上传或全局粘贴银行卡 / 存折照片
+                        </span>
+                        <span id="ext-image-count-badge" class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold font-mono">0 张图片</span>
+                    </div>
+
+                    <div id="ext-drop-zone" onclick="document.getElementById('ext-file-input').click()" class="border-2 border-dashed border-rose-300 hover:border-rose-500 bg-white hover:bg-rose-50/40 rounded-2xl p-5 text-center cursor-pointer transition group flex flex-col items-center justify-center">
+                        <input type="file" id="ext-file-input" accept="image/*" multiple class="hidden" onchange="extHandleFileSelect(event)">
+                        <div class="w-11 h-11 rounded-full bg-rose-50 border border-rose-200 group-hover:scale-105 flex items-center justify-center mb-2.5 transition">
+                            <i class="fa-solid fa-cloud-arrow-up text-rose-600 text-lg"></i>
+                        </div>
+                        <p class="text-xs font-bold text-[#1D1D1F]">
+                            点击选图、拖拽至此，或直接按 <kbd class="px-1.5 py-0.5 rounded bg-[#F5F5F7] border border-[#E5E5EA] text-rose-700 font-mono text-[11px]">Ctrl + V</kbd> 全局粘贴
+                        </p>
+                        <p class="text-[11px] text-[#6E6E73] mt-1">支持多图跨图合并（长截图自动 2400px 超清保留，优先识别红框内容）</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-[#6E6E73]">待分析图片队列（点击缩略图可放大核对）</span>
+                            <button type="button" id="ext-clear-all-btn" onclick="extClearAllImages()" class="hidden text-[11px] text-rose-600 hover:underline font-medium cursor-pointer">
+                                <i class="fa-solid fa-trash-can mr-0.5"></i>清空全部
+                            </button>
+                        </div>
+
+                        <div id="ext-empty-preview" class="min-h-[140px] rounded-xl bg-white border border-[#E5E5EA] flex flex-col items-center justify-center p-4 text-[#86868B] text-xs">
+                            <i class="fa-regular fa-image text-2xl mb-1.5 opacity-50"></i>
+                            <span>暂无待识别图片，请上传或按 Ctrl + V 粘贴</span>
+                        </div>
+
+                        <div id="ext-thumbnail-grid" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[240px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-[#E5E5EA] flex items-center gap-2">
+                    <button type="button" id="ext-start-btn" onclick="extStartExtraction()" disabled class="gold-btn flex-1 py-2.5 px-4 rounded-xl text-xs font-bold disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1.5">
+                        <i id="ext-start-icon" class="fa-solid fa-bolt text-amber-300"></i>
+                        <span id="ext-start-text">开始高精度提取</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右侧（7列）：提取结果输出框 & 历史存档 -->
+            <div class="lg:col-span-7 flex flex-col space-y-3.5">
+                <div class="bg-[#F5F5F7] border border-[#E5E5EA] rounded-2xl p-4 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold text-[#1D1D1F] flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-lines text-rose-600"></i> 提取结果（纯净无符号文本 · 可直接微调）
+                            </span>
+                            <span id="ext-detected-badge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-semibold"></span>
+                            <span id="ext-speed-badge" class="hidden px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 font-mono text-[11px] font-semibold"></span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="extFillDemoTemplate('card')" class="crimson-btn px-2.5 py-1 rounded-xl text-[11px] cursor-pointer">
+                                银行卡模板
+                            </button>
+                            <button type="button" onclick="extFillDemoTemplate('passbook')" class="crimson-btn px-2.5 py-1 rounded-xl text-[11px] cursor-pointer">
+                                存折模板
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Luhn 银联卡号反光误读预警条 -->
+                    <div id="ext-luhn-warning-banner" class="hidden px-3 py-2 rounded-xl bg-amber-50 border border-amber-400 flex items-center justify-between text-xs text-amber-950 shadow-2xs">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm"></i>
+                            <span id="ext-luhn-warning-text" class="font-medium">注意：提取出的银行卡号未通过 Luhn 校验位验真，可能存在 1 位反光/模糊数字误读，请对照原图核对！</span>
+                        </div>
+                        <button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-amber-700 hover:text-amber-950 px-1 cursor-pointer">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- 后台联行号检索提示条 -->
+                    <div id="ext-cnaps-banner" class="hidden px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between text-xs text-amber-900">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-spinner fa-spin text-amber-600"></i>
+                            <span id="ext-cnaps-banner-text">文字已提取！正在后台精准匹配 12 位联行号...</span>
+                        </div>
+                        <span id="ext-cnaps-timer-text" class="font-mono font-bold text-rose-700">0.0s</span>
+                    </div>
+
+                    <div class="relative">
+                        <textarea id="ext-result-output" rows="7" placeholder="提取结果将在此处显示（可直接手动编辑微调）...&#10;&#10;【情况 A：银行卡 / 聊天截图模板】&#10;户名：&#10;银行：&#10;卡号：&#10;开户行：&#10;总行联行号：&#10;&#10;【情况 B：银行存折模板】&#10;名字：&#10;银行：XXXX银行（存折）&#10;卡号：&#10;支行：&#10;行号：&#10;类型：" class="w-full p-3.5 rounded-xl bg-white border border-[#E5E5EA] text-[#1D1D1F] font-mono text-sm leading-relaxed focus:outline-none focus:border-rose-500 resize-none shadow-2xs"></textarea>
+
+                        <div id="ext-loading-overlay" class="hidden absolute inset-0 bg-white/90 backdrop-blur-xs rounded-xl flex flex-col items-center justify-center z-10 border border-rose-200">
+                            <div class="w-8 h-8 border-3 border-rose-600 border-t-amber-400 rounded-full animate-spin mb-2"></div>
+                            <p class="text-xs font-bold text-[#881337]">高精度视觉引擎正在逐位核对图文与印章...</p>
+                            <p class="text-[11px] text-[#6E6E73] font-mono mt-1">已耗时：<span id="ext-overlay-timer" class="text-rose-700 font-bold">0.0s</span></p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-0.5">
+                        <button type="button" id="ext-copy-btn" onclick="extCopyCurrentResult()" class="gold-btn flex-1 py-2.5 px-4 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5">
+                            <i class="fa-regular fa-copy text-sm"></i>
+                            <span>一键复制纯净结果</span>
+                        </button>
+                        <button type="button" onclick="extResetWorkspace()" class="crimson-btn py-2.5 px-4 rounded-xl text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>清空重置</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 历史提取记录（最近 30 条） -->
+                <div class="bg-[#F5F5F7] border border-[#E5E5EA] rounded-2xl p-4 flex-1 flex flex-col space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-[#1D1D1F] flex items-center gap-1.5">
+                            <i class="fa-solid fa-clock-rotate-left text-amber-600"></i> 历史提取记录（自动保存最近 30 条）
+                            <span id="ext-history-count" class="px-2 py-0.2 rounded-full bg-white border border-[#E5E5EA] text-[11px] font-mono text-[#3A3A3C]">0 条</span>
+                        </span>
+                        <button type="button" id="ext-clear-history-btn" onclick="extClearAllHistory()" class="hidden text-[11px] text-rose-600 hover:underline cursor-pointer">
+                            清空历史
+                        </button>
+                    </div>
+
+                    <div id="ext-history-empty" class="flex-1 min-h-[110px] rounded-xl bg-white border border-[#E5E5EA] flex flex-col items-center justify-center p-4 text-xs text-[#86868B]">
+                        <span>提取成功的银行卡/存折资料将自动存档于此，方便随时回看与复制</span>
+                    </div>
+
+                    <div id="ext-history-list" class="hidden space-y-2 max-h-[240px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 银行卡/存折缩略图高清放大灯箱弹窗 -->
+    <div id="ext-lightbox-modal" onclick="extCloseLightbox()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="relative max-w-4xl max-h-[90vh] flex flex-col items-center">
+            <img id="ext-lightbox-img" src="" alt="高清预览大图" class="max-w-full max-h-[82vh] object-contain rounded-2xl shadow-2xl border-2 border-amber-300/60">
+            <button type="button" onclick="extCloseLightbox()" class="mt-3 px-4 py-1.5 rounded-full bg-white text-[#1D1D1F] text-xs font-bold shadow cursor-pointer">
+                点击任意处关闭高清预览
+            </button>
+        </div>
+    </div>
+
+    <!-- 卡/折分流输出规范说明弹窗 -->
+    <div id="ext-rules-modal" onclick="if(event.target===this) extCloseRulesModal()" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full border border-black/10 shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-[#881337] to-[#BE123C] px-5 py-3.5 flex items-center justify-between text-white">
+                <h3 class="text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-amber-300"></i> 卡 / 折高精度分流与纯净无符号输出规范
+                </h3>
+                <button type="button" onclick="extCloseRulesModal()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-xs cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3 text-xs text-[#1D1D1F] leading-relaxed">
+                <div class="p-3.5 rounded-2xl bg-[#F5F5F7] border border-[#E5E5EA]">
+                    <div class="font-bold text-rose-700 mb-1.5">情况 A：银行卡照片 / 手写便签 / 聊天截图</div>
+                    <pre class="font-mono bg-white p-2.5 rounded-xl border border-[#E5E5EA] text-[#1D1D1F]">户名：杜红梅
+银行：中国工商银行
+卡号：6222030512003369321
+开户行：
+总行联行号：102100099996</pre>
+                    <p class="mt-1.5 text-[11px] text-[#6E6E73]">严禁盲猜归属地：仅当图片中有明确城市/支行信息或属于地方城商行（如桂林银行→桂林分行）时才填“开户行”，否则直接留空；内置 Luhn 算法自动验真卡号。</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-[#F5F5F7] border border-[#E5E5EA]">
+                    <div class="font-bold text-amber-800 mb-1.5">情况 B：银行存折照片（交叉核对印章与开户行 + 12位联行号）</div>
+                    <pre class="font-mono bg-white p-2.5 rounded-xl border border-[#E5E5EA] text-[#1D1D1F]">名字：郭树华
+银行：中国农业银行（存折）
+卡号：20022300460075359
+支行：中国农业银行股份有限公司南宁枫林路支行
+行号：103611042231
+类型：活期存折</pre>
+                    <p class="mt-1.5 text-[11px] text-[#6E6E73]">银行名自动追加“（存折）”；交叉核对椭圆业务专用章与打印开户行名；后台自动检索 12 位支行联行号。</p>
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-[#F5F5F7] border-t border-[#E5E5EA] flex justify-end">
+                <button type="button" onclick="extCloseRulesModal()" class="gold-btn px-5 py-1.5 rounded-full text-xs cursor-pointer">我知道了</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        const EXT_HISTORY_KEY = 'dayiwin_bank_extract_history_v2';
+        const EXT_CNAPS_CACHE_KEY = 'dayiwin_cnaps_cache_v2';
+
+        const EXT_HEAD_OFFICE_CNAPS = {
+            "中国工商银行": "102100099996",
+            "工商银行": "102100099996",
+            "中国农业银行": "103100000026",
+            "农业银行": "103100000026",
+            "中国银行": "104100000004",
+            "中国建设银行": "105100000017",
+            "建设银行": "105100000017",
+            "交通银行": "301290000007",
+            "中国邮政储蓄银行": "403100000004",
+            "邮政储蓄银行": "403100000004",
+            "邮储银行": "403100000004",
+            "招商银行": "308584000013",
+            "中信银行": "302100011000",
+            "中国光大银行": "303100000006",
+            "光大银行": "303100000006",
+            "华夏银行": "304100040000",
+            "中国民生银行": "305100000013",
+            "民生银行": "305100000013",
+            "广发银行": "306581000003",
+            "平安银行": "307584007998",
+            "兴业银行": "309391000011",
+            "上海浦东发展银行": "310290000013",
+            "浦发银行": "310290000013",
+            "浙商银行": "316331000018",
+            "渤海银行": "318110000014",
+            "恒丰银行": "315456000105",
+            "北京银行": "313100000013",
+            "上海银行": "313290000017",
+            "江苏银行": "313301099999",
+            "南京银行": "313301008887",
+            "宁波银行": "313332082914",
+            "杭州银行": "313331000014",
+            "徽商银行": "313361000018",
+            "长沙银行": "313551088886",
+            "湖南银行": "313551000010",
+            "中原银行": "313491000232",
+            "河北银行": "313121006888",
+            "山西银行": "313161001016",
+            "广西北部湾银行": "313611001018",
+            "桂林银行": "313617000019",
+            "柳州银行": "313614000012"
+        };
+
+        const EXT_LOCAL_BANK_CITY_MAP = {
+            "北京银行": "北京分行",
+            "上海银行": "上海分行",
+            "天津银行": "天津分行",
+            "重庆银行": "重庆分行",
+            "南京银行": "南京分行",
+            "宁波银行": "宁波分行",
+            "杭州银行": "杭州分行",
+            "长沙银行": "长沙分行",
+            "桂林银行": "桂林分行",
+            "柳州银行": "柳州分行",
+            "广州银行": "广州分行",
+            "东莞银行": "东莞分行",
+            "珠海华润银行": "珠海分行",
+            "成都银行": "成都分行",
+            "贵阳银行": "贵阳分行",
+            "西安银行": "西安分行",
+            "兰州银行": "兰州分行",
+            "乌鲁木齐银行": "乌鲁木齐分行",
+            "哈尔滨银行": "哈尔滨分行",
+            "吉林银行": "吉林分行",
+            "盛京银行": "沈阳分行",
+            "大连银行": "大连分行",
+            "郑州银行": "郑州分行",
+            "汉口银行": "武汉分行",
+            "厦门银行": "厦门分行",
+            "泉州银行": "泉州分行",
+            "九江银行": "九江分行",
+            "赣州银行": "赣州分行",
+            "上饶银行": "上饶分行",
+            "齐鲁银行": "济南分行",
+            "青岛银行": "青岛分行",
+            "威海市商业银行": "威海分行",
+            "日照银行": "日照分行",
+            "潍坊银行": "潍坊分行",
+            "烟台银行": "烟台分行"
+        };
+
+        const EXT_BUILTIN_CNAPS = {
+            ...EXT_HEAD_OFFICE_CNAPS,
+            "中国农业银行股份有限公司芜湖经济技术开发区支行": "103362073302",
+            "农业银行芜湖经济技术开发区支行": "103362073302",
+            "中国农业银行股份有限公司南宁科技支行": "103611043016",
+            "农业银行南宁科技支行": "103611043016",
+            "中国农业银行股份有限公司南宁枫林路支行": "103611042231",
+            "农业银行南宁枫林路支行": "103611042231",
+            "中国建设银行股份有限公司原平京原支行": "105176375639"
+        };
+
+        let extUploadedImages = [];
+        let extHistoryList = [];
+        let extCnapsCache = { ...EXT_BUILTIN_CNAPS };
+        let extIsExtracting = false;
+        let extAutoTimer = null;
+        let extStep1Timer = null;
+        let extStep2Timer = null;
+        let extRunToken = 0;
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            const isErr = type === 'error';
+            el.className = `px-4 py-2 rounded-2xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all ${
+                isErr ? 'bg-rose-50 border-rose-300 text-rose-800' : 'bg-[#1D1D1F] border-white/15 text-white'
+            }`;
+            el.innerHTML = `<i class="fa-solid ${isErr ? 'fa-circle-exclamation text-rose-600' : 'fa-circle-check text-rose-400'}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 250);
+            }, 2500);
+        }
+
+        // ==================== API 密钥全局互通规范（DAYIWIN_GLOBAL_API_CONFIG & iframe postMessage） ====================
+        const GLOBAL_API_CONFIG_KEY = 'DAYIWIN_GLOBAL_API_CONFIG';
+        let extRuntimeApiConfig = {
+            apiKey: '',
+            baseUrl: '',
+            model: 'auto'
+        };
+
+        function extReadGlobalApiConfig() {
+            let parsed = {};
+            try {
+                const rawGlobal = localStorage.getItem(GLOBAL_API_CONFIG_KEY);
+                if (rawGlobal) {
+                    const obj = JSON.parse(rawGlobal);
+                    if (obj && typeof obj === 'object') {
+                        parsed = obj;
+                    }
+                }
+            } catch (e) {}
+
+            const fallbackKey = (localStorage.getItem('haolong_dayion_gemini_key') || localStorage.getItem('dayi_gemini_key') || '').trim();
+            const fallbackBase = (localStorage.getItem('dayi_gemini_api_base') || '').trim();
+            const fallbackModel = (localStorage.getItem('dayi_openrouter_model') || 'auto').trim();
+
+            extRuntimeApiConfig = {
+                apiKey: String(parsed.apiKey !== undefined ? parsed.apiKey : fallbackKey).trim(),
+                baseUrl: String(parsed.baseUrl !== undefined ? parsed.baseUrl : fallbackBase).trim().replace(/\/+$/, ''),
+                model: String(parsed.model !== undefined ? parsed.model : fallbackModel).trim() || 'auto'
+            };
+            return extRuntimeApiConfig;
+        }
+
+        function extApplyApiConfigToUI(cfg = extRuntimeApiConfig) {
+            const inlineKeyInput = document.getElementById('ext-inline-api-key');
+            if (inlineKeyInput) {
+                inlineKeyInput.value = cfg.apiKey || '';
+                inlineKeyInput.title = cfg.apiKey ? '已同步主工作台全局 API 密钥（可直接修改并回传）' : '未检测到全局密钥，请在此输入';
+            }
+            const inlineBaseInput = document.getElementById('ext-inline-base-url');
+            if (inlineBaseInput) {
+                inlineBaseInput.value = cfg.baseUrl || '';
+            }
+            const modelSel = document.getElementById('ext-model-select');
+            if (modelSel && cfg.model) {
+                const hasOpt = [...modelSel.options].some(o => o.value === cfg.model);
+                if (!hasOpt && cfg.model !== 'auto') {
+                    const opt = document.createElement('option');
+                    opt.value = cfg.model;
+                    opt.textContent = cfg.model;
+                    opt.className = 'bg-[#3B060E] text-amber-100';
+                    modelSel.appendChild(opt);
+                }
+                modelSel.value = cfg.model;
+            }
+        }
+
+        function extPersistAndBroadcastApiConfig(partialUpdate = {}, notifyParent = true) {
+            const current = extReadGlobalApiConfig();
+            const nextConfig = {
+                apiKey: partialUpdate.apiKey !== undefined ? String(partialUpdate.apiKey).trim() : current.apiKey,
+                baseUrl: partialUpdate.baseUrl !== undefined ? String(partialUpdate.baseUrl).trim().replace(/\/+$/, '') : current.baseUrl,
+                model: partialUpdate.model !== undefined ? (String(partialUpdate.model).trim() || 'auto') : current.model
+            };
+            extRuntimeApiConfig = nextConfig;
+
+            try {
+                localStorage.setItem(GLOBAL_API_CONFIG_KEY, JSON.stringify(nextConfig));
+                localStorage.setItem('haolong_dayion_gemini_key', nextConfig.apiKey);
+                localStorage.setItem('dayi_gemini_key', nextConfig.apiKey);
+                localStorage.setItem('dayi_gemini_api_base', nextConfig.baseUrl);
+                localStorage.setItem('dayi_openrouter_model', nextConfig.model);
+            } catch (e) {}
+
+            extApplyApiConfigToUI(nextConfig);
+
+            if (notifyParent && window.parent && window.parent !== window) {
+                try {
+                    window.parent.postMessage({
+                        type: 'UPDATE_API_CONFIG',
+                        payload: { ...nextConfig }
+                    }, '*');
+                } catch (e) {}
+            }
+            return nextConfig;
+        }
+
+        function syncApiKeyFromStorage() {
+            const cfg = extReadGlobalApiConfig();
+            extApplyApiConfigToUI(cfg);
+        }
+
+        function extSaveModelSelect() {
+            const val = document.getElementById('ext-model-select')?.value || 'auto';
+            extPersistAndBroadcastApiConfig({ model: val }, true);
+            showToast(`已切换模型通道并同步主工作台：${val === 'auto' ? '高精度优选(2.5-pro/flash)' : val}`);
+        }
+
+        function initBankCardExtractorModule() {
+            try {
+                const savedHist = localStorage.getItem(EXT_HISTORY_KEY);
+                if (savedHist) extHistoryList = JSON.parse(savedHist) || [];
+                const savedCnaps = localStorage.getItem(EXT_CNAPS_CACHE_KEY);
+                if (savedCnaps) extCnapsCache = { ...EXT_BUILTIN_CNAPS, ...JSON.parse(savedCnaps) };
+                syncApiKeyFromStorage();
+            } catch (e) {}
+
+            extRenderHistory();
+
+            // 监听主工作台父窗口下发的 SYNC_API_CONFIG 消息
+            window.addEventListener('message', (event) => {
+                const msg = event?.data;
+                if (!msg || typeof msg !== 'object') return;
+                if (msg.type === 'SYNC_API_CONFIG' && msg.payload && typeof msg.payload === 'object') {
+                    extPersistAndBroadcastApiConfig(msg.payload, false);
+                }
+            });
+
+            // 若内嵌在 iframe 中，主动向主工作台请求最新全局 API 配置
+            if (window.parent && window.parent !== window) {
+                try {
+                    window.parent.postMessage({ type: 'REQUEST_API_CONFIG' }, '*');
+                } catch (e) {}
+            }
+
+            const dropZone = document.getElementById('ext-drop-zone');
+            if (dropZone && !dropZone.dataset.bound) {
+                dropZone.dataset.bound = '1';
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evtName => {
+                    dropZone.addEventListener(evtName, (e) => { e.preventDefault(); e.stopPropagation(); });
+                });
+                ['dragenter', 'dragover'].forEach(evtName => {
+                    dropZone.addEventListener(evtName, () => dropZone.classList.add('border-rose-500', 'bg-rose-50/70'));
+                });
+                ['dragleave', 'drop'].forEach(evtName => {
+                    dropZone.addEventListener(evtName, () => dropZone.classList.remove('border-rose-500', 'bg-rose-50/70'));
+                });
+                dropZone.addEventListener('drop', (e) => {
+                    const files = e.dataTransfer?.files;
+                    if (files && files.length > 0) extProcessFiles(files);
+                });
+            }
+
+            window.addEventListener('paste', extHandleGlobalPaste);
+            window.addEventListener('focus', syncApiKeyFromStorage);
+            window.addEventListener('storage', (e) => {
+                if (!e.key || e.key === GLOBAL_API_CONFIG_KEY || e.key === 'haolong_dayion_gemini_key' || e.key === 'dayi_gemini_key') {
+                    syncApiKeyFromStorage();
+                }
+            });
+        }
+
+        function extSaveInlineApiKey() {
+            const val = (document.getElementById('ext-inline-api-key')?.value || '').trim();
+            extPersistAndBroadcastApiConfig({ apiKey: val }, true);
+            showToast(val ? `✅ 已保存并同步至主工作台 (${val.startsWith('sk-or-') ? 'OpenRouter' : 'Gemini'})` : '已清空全局密钥并通知主工作台');
+        }
+
+        function extSaveInlineBaseUrl() {
+            const val = (document.getElementById('ext-inline-base-url')?.value || '').trim().replace(/\/+$/, '');
+            extPersistAndBroadcastApiConfig({ baseUrl: val }, true);
+            showToast(val ? `✅ 已保存中转接口地址并同步主工作台` : '已清空自定义接口地址，恢复默认路由');
+        }
+
+        function extHandleFileSelect(e) {
+            const files = e.target?.files;
+            if (files && files.length > 0) extProcessFiles(files);
+            e.target.value = '';
+        }
+
+        function extHandleGlobalPaste(e) {
+            const resultOutput = document.getElementById('ext-result-output');
+            const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items || [];
+            if (document.activeElement === resultOutput) {
+                let hasImg = false;
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].type && items[i].type.indexOf('image') !== -1) {
+                        hasImg = true;
+                        break;
+                    }
+                }
+                if (!hasImg) return;
+            }
+
+            const imageFiles = [];
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type && items[i].type.indexOf('image') !== -1) {
+                    const blob = items[i].getAsFile();
+                    if (blob) imageFiles.push(blob);
+                }
+            }
+            if (imageFiles.length > 0) {
+                e.preventDefault();
+                extProcessFiles(imageFiles);
+                showToast(`已粘贴 ${imageFiles.length} 张图片，已启用超清压缩加速`);
+            }
+        }
+
+        // 长截图自动采用 2400px 超清压缩，常规照片采用 1800px 高锐度压缩
+        function extCompressImageAdaptive(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        const aspectRatio = Math.max(w / Math.max(1, h), h / Math.max(1, w));
+                        const maxDim = aspectRatio >= 1.8 ? 2400 : 1800;
+
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) {
+                                h = Math.round((h * maxDim) / w);
+                                w = maxDim;
+                            } else {
+                                w = Math.round((w * maxDim) / h);
+                                h = maxDim;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve({
+                            dataUrl: canvas.toDataURL('image/jpeg', 0.92),
+                            isLongShot: aspectRatio >= 1.8
+                        });
+                    };
+                    img.onerror = reject;
+                    img.src = ev.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function extProcessFiles(fileList) {
+            const validFiles = Array.from(fileList).filter(f => f.type && f.type.startsWith('image/'));
+            if (validFiles.length === 0) {
+                showToast('请上传或粘贴有效的图片文件', 'error');
+                return;
+            }
+
+            for (const file of validFiles) {
+                try {
+                    const { dataUrl, isLongShot } = await extCompressImageAdaptive(file);
+                    const [header, base64] = dataUrl.split(',');
+                    const mimeType = (header.match(/:(.*?);/) || [])[1] || 'image/jpeg';
+                    const sizeKB = Math.max(1, Math.round((base64.length * 3) / 4 / 1024));
+                    extUploadedImages.push({
+                        id: 'ext_img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        dataUrl,
+                        mimeType,
+                        base64,
+                        sizeKB,
+                        isLongShot
+                    });
+                } catch (err) {}
+            }
+
+            extUpdatePreviewUI();
+
+            const autoChecked = document.getElementById('ext-auto-toggle')?.checked;
+            if (autoChecked && extUploadedImages.length > 0) {
+                if (extAutoTimer) clearTimeout(extAutoTimer);
+                extAutoTimer = setTimeout(() => extStartExtraction(), 320);
+            }
+        }
+
+        function extUpdatePreviewUI() {
+            const count = extUploadedImages.length;
+            const badge = document.getElementById('ext-image-count-badge');
+            const emptyBox = document.getElementById('ext-empty-preview');
+            const grid = document.getElementById('ext-thumbnail-grid');
+            const clearBtn = document.getElementById('ext-clear-all-btn');
+            const startBtn = document.getElementById('ext-start-btn');
+
+            if (badge) badge.textContent = `${count} 张图片`;
+            if (count === 0) {
+                if (emptyBox) emptyBox.classList.remove('hidden');
+                if (grid) { grid.classList.add('hidden'); grid.innerHTML = ''; }
+                if (clearBtn) clearBtn.classList.add('hidden');
+                if (startBtn) startBtn.disabled = true;
+            } else {
+                if (emptyBox) emptyBox.classList.add('hidden');
+                if (grid) grid.classList.remove('hidden');
+                if (clearBtn) clearBtn.classList.remove('hidden');
+                if (startBtn) startBtn.disabled = extIsExtracting;
+
+                grid.innerHTML = extUploadedImages.map((img, idx) => `
+                    <div class="relative group rounded-xl overflow-hidden border border-[#E5E5EA] bg-white aspect-video flex items-center justify-center shadow-2xs">
+                        <img src="${img.dataUrl}" alt="图片 ${idx + 1}" onclick="extOpenLightboxByIdx(${idx})" class="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition duration-200">
+                        <div class="absolute top-1 left-1 bg-[#1D1D1F]/85 text-amber-300 text-[10px] font-mono px-1.5 py-0.2 rounded">
+                            #${idx + 1} · ${img.isLongShot ? '2400px超清' : img.sizeKB + 'KB'}
+                        </div>
+                        <button type="button" onclick="extRemoveSingleImage('${img.id}')" title="移除此图" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center text-[10px] cursor-pointer shadow">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function extRemoveSingleImage(id) {
+            extUploadedImages = extUploadedImages.filter(item => item.id !== id);
+            extUpdatePreviewUI();
+        }
+
+        function extClearAllImages() {
+            extUploadedImages = [];
+            extUpdatePreviewUI();
+            document.getElementById('ext-detected-badge')?.classList.add('hidden');
+            document.getElementById('ext-speed-badge')?.classList.add('hidden');
+            document.getElementById('ext-cnaps-banner')?.classList.add('hidden');
+            document.getElementById('ext-luhn-warning-banner')?.classList.add('hidden');
+        }
+
+        function extResetWorkspace() {
+            extRunToken++;
+            extIsExtracting = false;
+            if (extStep1Timer) clearInterval(extStep1Timer);
+            if (extStep2Timer) clearInterval(extStep2Timer);
+            const overlay = document.getElementById('ext-loading-overlay');
+            const startText = document.getElementById('ext-start-text');
+            const startIcon = document.getElementById('ext-start-icon');
+            if (overlay) overlay.classList.add('hidden');
+            if (startText) startText.textContent = '开始高精度提取';
+            if (startIcon) startIcon.className = 'fa-solid fa-bolt text-amber-300';
+            extClearAllImages();
+            const out = document.getElementById('ext-result-output');
+            if (out) out.value = '';
+            showToast('提取工作区已清空重置');
+        }
+
+        // 银联银行卡号 Luhn（模10）校验位算法（防反光误读）
+        function extValidateLuhnCardNumber(cardNumber) {
+            const digits = String(cardNumber || '').replace(/\D/g, '');
+            if (!/^\d{15,19}$/.test(digits)) return false;
+            let sum = 0;
+            let shouldDouble = false;
+            for (let i = digits.length - 1; i >= 0; i--) {
+                let d = parseInt(digits.charAt(i), 10);
+                if (shouldDouble) {
+                    d *= 2;
+                    if (d > 9) d -= 9;
+                }
+                sum += d;
+                shouldDouble = !shouldDouble;
+            }
+            return sum % 10 === 0;
+        }
+
+        // 安全解析模型返回的结构化 JSON
+        function extParseStructuredJson(rawText) {
+            if (!rawText) return null;
+            const cleaned = rawText
+                .replace(/^```(?:json)?\s*/i, '')
+                .replace(/\s*```$/i, '')
+                .trim();
+            const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) return null;
+            try {
+                return JSON.parse(jsonMatch[0]);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function extCleanFieldValue(val) {
+            const s = String(val === null || val === undefined ? '' : val)
+                .replace(/[\*`#]/g, '')
+                .trim();
+            if (['无', '未提供', '未知', '留空', '空', 'None', 'null', '待查', 'N/A'].includes(s)) {
+                return '';
+            }
+            return s;
+        }
+
+        async function extCallVisionOrTextLLM({ systemPrompt, userPrompt, images = [], useOnlineSearch = false, expectJson = false }) {
+            const cfg = extReadGlobalApiConfig();
+            const inlineVal = (document.getElementById('ext-inline-api-key')?.value || '').trim();
+            const inlineBaseVal = (document.getElementById('ext-inline-base-url')?.value || '').trim().replace(/\/+$/, '');
+            const apiKey = inlineVal || cfg.apiKey;
+            const customBase = inlineBaseVal || cfg.baseUrl;
+
+            const safeReferer = (window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:'))
+                ? window.location.origin
+                : 'https://dayiwin.local';
+
+            const isOpenRouterKey = apiKey.startsWith('sk-or-');
+            const isGeminiNativeKey = apiKey.startsWith('AIza');
+            const isGoogleOfficialHost = !isOpenRouterKey && customBase.includes('googleapis.com');
+            const isOpenRouter = isOpenRouterKey || (!isGoogleOfficialHost && !isGeminiNativeKey && (
+                customBase.includes('openrouter.ai') ||
+                (customBase !== '' && !customBase.includes('generativelanguage'))
+            ));
+
+            if (isOpenRouter) {
+                if (!apiKey) {
+                    throw new Error('请先在顶部输入您的 API Key（如 sk-or-...）后再进行识别');
+                }
+                const effectiveBase = customBase.includes('googleapis.com') ? '' : customBase;
+                const cleanBase = effectiveBase.replace(/\/chat\/completions$/i, '');
+                const endpoint = cleanBase
+                    ? (cleanBase.endsWith('/v1') ? `${cleanBase}/chat/completions` : `${cleanBase}/v1/chat/completions`)
+                    : 'https://openrouter.ai/api/v1/chat/completions';
+
+                const contentParts = [{ type: 'text', text: userPrompt }];
+                images.forEach(img => {
+                    contentParts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
+                });
+
+                const selectedModel = document.getElementById('ext-model-select')?.value || cfg.model || 'auto';
+                const defaultCandidates = useOnlineSearch
+                    ? ['google/gemini-2.5-flash:online', 'google/gemini-3-flash-preview:online', 'google/gemini-2.5-flash', 'openai/gpt-4o-mini:online']
+                    : ['google/gemini-2.5-pro', 'google/gemini-2.5-flash', 'google/gemini-3-flash-preview', 'openai/gpt-4o-mini', 'qwen/qwen2.5-vl-72b-instruct'];
+
+                const candidateModels = selectedModel !== 'auto'
+                    ? [useOnlineSearch ? `${selectedModel}:online` : selectedModel, ...defaultCandidates]
+                    : defaultCandidates;
+
+                let lastErrMsg = '';
+                for (const modelId of [...new Set(candidateModels)]) {
+                    const bodyObj = {
+                        model: modelId,
+                        temperature: 0.05,
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: contentParts }
+                        ]
+                    };
+                    if (expectJson) {
+                        bodyObj.response_format = { type: 'json_object' };
+                    }
+
+                    let res;
+                    try {
+                        res = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${apiKey}`,
+                                'HTTP-Referer': safeReferer,
+                                'X-Title': 'Haolong DAYIWIN High-Precision Vision Engine'
+                            },
+                            body: JSON.stringify(bodyObj)
+                        });
+                    } catch (netErr) {
+                        throw new Error(`网络连接失败 (${endpoint})：请检查当前网络或代理设置是否畅通`);
+                    }
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        const textOut = data.choices?.[0]?.message?.content || '';
+                        if (textOut) return textOut;
+                    } else {
+                        const errBody = await res.text().catch(() => '');
+                        console.warn(`Model ${modelId} failed:`, res.status, errBody);
+                        lastErrMsg = `HTTP ${res.status} (${modelId}): ${errBody.slice(0, 120)}`;
+                    }
+                }
+                throw new Error(lastErrMsg || 'OpenRouter 模型调用失败，请检查密钥与余额配置');
+            } else {
+                if (!apiKey) {
+                    throw new Error('本地 HTML 运行未检测到密钥：请在顶部填入 OpenRouter Key (sk-or-...) 或 Gemini Key (AIza...)');
+                }
+                const baseHost = (customBase || 'https://generativelanguage.googleapis.com')
+                    .replace(/\/(v1beta|v1)(\/models.*)?$/i, '');
+                const keyParam = `?key=${encodeURIComponent(apiKey)}`;
+                const primaryModel = useOnlineSearch ? 'gemini-2.5-flash' : 'gemini-2.5-pro';
+                const apiUrl = `${baseHost}/v1beta/models/${primaryModel}:generateContent${keyParam}`;
+
+                const userParts = [{ text: userPrompt }];
+                images.forEach(img => {
+                    userParts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+                });
+
+                const genConfig = {
+                    temperature: 0.05,
+                    thinkingConfig: { thinkingBudget: useOnlineSearch ? 0 : 1024 }
+                };
+                if (expectJson && !useOnlineSearch) {
+                    genConfig.responseMimeType = 'application/json';
+                }
+
+                const payload = {
+                    contents: [{ role: 'user', parts: userParts }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: genConfig
+                };
+                if (useOnlineSearch) {
+                    payload.tools = [{ google_search: {} }];
+                }
+
+                let res;
+                try {
+                    res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                } catch (netErr) {
+                    throw new Error(`无法连接 Gemini 接口 (${baseHost})：请确认当前网络可访问 Google，或改用 OpenRouter 密钥 (sk-or-...)`);
+                }
+
+                if (!res.ok && !useOnlineSearch) {
+                    const fallbackUrl = `${baseHost}/v1beta/models/gemini-2.5-flash:generateContent${keyParam}`;
+                    res = await fetch(fallbackUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                }
+
+                if (!res.ok) {
+                    const errTxt = await res.text().catch(() => '');
+                    throw new Error(`Gemini 识别请求失败 (HTTP ${res.status}): ${errTxt.slice(0, 100)}`);
+                }
+                const data = await res.json();
+                return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n') || '';
+            }
+        }
+
+        function extReplaceLineByKey(text, keyName, val) {
+            const reg = new RegExp(`${keyName}：[^\\n\\r]*`);
+            if (reg.test(text)) {
+                return text.replace(reg, `${keyName}：${val}`);
+            }
+            return `${text}\n${keyName}：${val}`;
+        }
+
+        function extFindHeadOfficeCnaps(bankName) {
+            if (!bankName) return null;
+            const clean = bankName.replace(/[\s（）()]/g, '');
+            if (EXT_HEAD_OFFICE_CNAPS[clean]) return EXT_HEAD_OFFICE_CNAPS[clean];
+            const noChina = clean.replace(/^中国/, '');
+            for (const [k, code] of Object.entries(EXT_HEAD_OFFICE_CNAPS)) {
+                if (k.replace(/^中国/, '') === noChina) return code;
+            }
+            return null;
+        }
+
+        function extResolveLocalBankBranch(bankName, rawBranch) {
+            const b = extCleanFieldValue(rawBranch);
+            if (b) return b;
+            if (!bankName) return '';
+            const cleanBank = bankName.replace(/[\s（）()]/g, '');
+            for (const [cityBank, branchText] of Object.entries(EXT_LOCAL_BANK_CITY_MAP)) {
+                if (cleanBank.includes(cityBank)) {
+                    return branchText;
+                }
+            }
+            return '';
+        }
+
+        async function extStartExtraction() {
+            if (extUploadedImages.length === 0 || extIsExtracting) return;
+
+            const currentToken = ++extRunToken;
+            extIsExtracting = true;
+
+            const startBtn = document.getElementById('ext-start-btn');
+            const startText = document.getElementById('ext-start-text');
+            const startIcon = document.getElementById('ext-start-icon');
+            const overlay = document.getElementById('ext-loading-overlay');
+            const overlayTimer = document.getElementById('ext-overlay-timer');
+            const detectedBadge = document.getElementById('ext-detected-badge');
+            const speedBadge = document.getElementById('ext-speed-badge');
+            const cnapsBanner = document.getElementById('ext-cnaps-banner');
+            const luhnBanner = document.getElementById('ext-luhn-warning-banner');
+            const resultOutput = document.getElementById('ext-result-output');
+
+            if (startBtn) startBtn.disabled = true;
+            if (startText) startText.textContent = '高精度识图中...';
+            if (startIcon) startIcon.className = 'fa-solid fa-spinner fa-spin text-amber-300';
+            if (overlay) overlay.classList.remove('hidden');
+            if (detectedBadge) detectedBadge.classList.add('hidden');
+            if (speedBadge) speedBadge.classList.add('hidden');
+            if (cnapsBanner) cnapsBanner.classList.add('hidden');
+            if (luhnBanner) luhnBanner.classList.add('hidden');
+
+            const t0 = performance.now();
+            if (overlayTimer) overlayTimer.textContent = '0.0s';
+            if (extStep1Timer) clearInterval(extStep1Timer);
+            extStep1Timer = setInterval(() => {
+                if (overlayTimer) overlayTimer.textContent = `${((performance.now() - t0) / 1000).toFixed(1)}s`;
+            }, 100);
+
+            const step1SystemPrompt = `你是一个超高精度的中国银行卡、银行存折与聊天截图视觉识别专家。
+用户会上传1张或多张图片（如：银行卡正面照 + 微信聊天户名截图/手写卡号便签，或银行存折照片）。请综合所有图片跨图合并提取完整资料。
+
+【最高优先级精准度铁律】：
+1. 必须严格输出合法的 JSON 对象，绝对不要包含 markdown 代码块标记或任何多余解释文字！
+2. 逐位核对银行卡号/账号的每一个数字，区分容易反光混淆的字符（如 6 与 8、0 与 6、1 与 7、5 与 6），去除所有空格，只保留连续纯数字。
+3. 若聊天截图中带有红框标记，优先提取红框内指定的银行卡号与户名。
+4. 严禁盲猜归属地：对于普通银行卡，如果图片和聊天记录中没有明确写出开户行/支行/城市名称（且不属于如“桂林银行”、“长沙银行”等自带城市名的城商行），则 branch 字段必须返回空字符串 ""，绝不要根据卡号盲猜城市！
+5. 对于银行存折，请三点交叉核对：①行徽、②红色/黑色椭圆“业务专用章”中的支行全称、③“开户行名”打印行，确保支行名称一字不差。
+
+请返回以下严格 JSON 结构：
+{
+  "docType": "card 或 passbook（银行卡/聊天截图填 card，银行存折填 passbook）",
+  "name": "户名或存折名字（纯中文姓名，无线索填空字符串）",
+  "bank": "标准银行名称（如：中国工商银行、中国农业银行、桂林银行；存折只需写银行名，前端会自动加（存折））",
+  "cardNumber": "纯数字银行卡号或存折账号（不含任何空格或横线）",
+  "branch": "银行卡：仅当图中有明确支行/城市线索或自带城市名的城商行（如桂林银行填桂林分行）时填写，否则填空字符串；存折：填写完整的支行全称（如中国农业银行股份有限公司南宁枫林路支行）",
+  "headCnaps": "若100%确定该银行总行或支行的12位联行号则填写12位纯数字，否则填空字符串",
+  "passbookType": "仅存折填写：根据存款种类与存期填写 活期存折 或 定期存折；银行卡填空字符串"
+}`;
+
+            try {
+                const rawResponse = await extCallVisionOrTextLLM({
+                    systemPrompt: step1SystemPrompt,
+                    userPrompt: '请逐位校验所有数字与文字，跨图合并提取信息并严格按 JSON 格式返回。',
+                    images: extUploadedImages,
+                    useOnlineSearch: false,
+                    expectJson: true
+                });
+
+                if (currentToken !== extRunToken) return;
+                clearInterval(extStep1Timer);
+                const step1Sec = ((performance.now() - t0) / 1000).toFixed(1);
+
+                const parsed = extParseStructuredJson(rawResponse);
+                if (!parsed) {
+                    throw new Error('视觉引擎返回格式异常，请点击“开始高精度提取”重试');
+                }
+
+                const docType = String(parsed.docType || '').toLowerCase() === 'passbook'
+                    || String(parsed.bank || '').includes('存折')
+                    || Boolean(extCleanFieldValue(parsed.passbookType))
+                    ? 'passbook'
+                    : 'card';
+
+                const personName = extCleanFieldValue(parsed.name);
+                let bankName = extCleanFieldValue(parsed.bank).replace(/[（(]存折[）)]/g, '').trim();
+                const cardNo = extCleanFieldValue(parsed.cardNumber).replace(/\s+/g, '');
+                let branchVal = extCleanFieldValue(parsed.branch);
+                let cnapsVal = extCleanFieldValue(parsed.headCnaps).replace(/\s+/g, '');
+                const pbType = extCleanFieldValue(parsed.passbookType) || '活期存折';
+
+                if (speedBadge) {
+                    speedBadge.textContent = `⚡ 高精度识图 ${step1Sec}s`;
+                    speedBadge.classList.remove('hidden');
+                }
+                if (overlay) overlay.classList.add('hidden');
+                extIsExtracting = false;
+                if (startBtn) startBtn.disabled = extUploadedImages.length === 0;
+                if (startText) startText.textContent = '重新高精度提取';
+                if (startIcon) startIcon.className = 'fa-solid fa-bolt text-amber-300';
+
+                // 银联卡号 Luhn 数学校验防反光误读
+                if (cardNo && /^\d{15,19}$/.test(cardNo) && docType === 'card') {
+                    const isLuhnValid = extValidateLuhnCardNumber(cardNo);
+                    if (!isLuhnValid && luhnBanner) {
+                        const warnText = document.getElementById('ext-luhn-warning-text');
+                        if (warnText) {
+                            warnText.textContent = `⚠️ 反光防误读提醒：卡号【${cardNo}】未通过银联 Luhn 校验位验真，可能存在 1 位数字反光误读，请对照原图核对！`;
+                        }
+                        luhnBanner.classList.remove('hidden');
+                    }
+                }
+
+                if (docType === 'card') {
+                    // 银行卡 5 行结构化拼装（严禁盲猜归属地）
+                    const finalOpenBank = extResolveLocalBankBranch(bankName, branchVal);
+                    if (!/^\d{12}$/.test(cnapsVal) && bankName) {
+                        cnapsVal = extFindHeadOfficeCnaps(bankName) || '';
+                    }
+
+                    const needHeadCnapsLookup = !/^\d{12}$/.test(cnapsVal) && Boolean(bankName);
+                    const lines = [
+                        `户名：${personName}`,
+                        `银行：${bankName}`,
+                        `卡号：${cardNo}`,
+                        `开户行：${finalOpenBank}`,
+                        `总行联行号：${needHeadCnapsLookup ? '正在匹配总行联行号...' : cnapsVal}`
+                    ];
+                    const formattedCardText = lines.join('\n');
+
+                    if (resultOutput) resultOutput.value = formattedCardText;
+                    extUpdateDetectedBadge('card');
+                    const histId = extAddToHistory(formattedCardText, '银行卡/截图');
+
+                    if (needHeadCnapsLookup) {
+                        extLookupHeadCnapsStep2(bankName, histId, currentToken, step1Sec);
+                    } else {
+                        showToast(`高精度提取完成（耗时 ${step1Sec}s）`);
+                    }
+                    return;
+                }
+
+                // 银行存折 6 行结构化拼装
+                extUpdateDetectedBadge('passbook');
+                const passbookBankTitle = bankName ? `${bankName}（存折）` : '';
+                let resolvedBranchCnaps = /^\d{12}$/.test(cnapsVal) ? cnapsVal : (branchVal ? extFindCnapsInCache(branchVal) : '');
+
+                const needBranchCnapsLookup = !resolvedBranchCnaps && Boolean(branchVal);
+                const pbLines = [
+                    `名字：${personName}`,
+                    `银行：${passbookBankTitle}`,
+                    `卡号：${cardNo}`,
+                    `支行：${branchVal}`,
+                    `行号：${needBranchCnapsLookup ? '正在后台联网匹配12位联行号...' : (resolvedBranchCnaps || '')}`,
+                    `类型：${pbType}`
+                ];
+                const formattedPbText = pbLines.join('\n');
+
+                if (resultOutput) resultOutput.value = formattedPbText;
+                const histId = extAddToHistory(formattedPbText, '存折');
+
+                if (needBranchCnapsLookup) {
+                    extLookupCnapsStep2(branchVal, histId, currentToken, step1Sec);
+                } else {
+                    showToast(`存折高精度提取完成（耗时 ${step1Sec}s）`);
+                }
+            } catch (err) {
+                clearInterval(extStep1Timer);
+                if (overlay) overlay.classList.add('hidden');
+                extIsExtracting = false;
+                if (startBtn) startBtn.disabled = extUploadedImages.length === 0;
+                if (startText) startText.textContent = '重新高精度提取';
+                if (startIcon) startIcon.className = 'fa-solid fa-bolt text-amber-300';
+                showToast(err.message || '提取失败，请检查 API Key 配置或图片清晰度', 'error');
+            }
+        }
+
+        function extNormalizeBranchKey(name) {
+            return String(name || '')
+                .replace(/[\s（）()·\-]/g, '')
+                .replace(/^中国/, '')
+                .replace(/股份有限公司/g, '');
+        }
+
+        function extFindCnapsInCache(branchName) {
+            if (!branchName) return null;
+            if (extCnapsCache[branchName]) return extCnapsCache[branchName];
+            const norm = extNormalizeBranchKey(branchName);
+            for (const [k, code] of Object.entries(extCnapsCache)) {
+                if (extNormalizeBranchKey(k) === norm) return code;
+            }
+            return null;
+        }
+
+        function extSaveCnapsToCache(branchName, code) {
+            if (!branchName || !/^\d{12}$/.test(code)) return;
+            extCnapsCache[branchName] = code;
+            try { localStorage.setItem(EXT_CNAPS_CACHE_KEY, JSON.stringify(extCnapsCache)); } catch (e) {}
+        }
+
+        async function extLookupHeadCnapsStep2(bankName, histId, token, step1Sec) {
+            const banner = document.getElementById('ext-cnaps-banner');
+            const bannerText = document.getElementById('ext-cnaps-banner-text');
+            const timerText = document.getElementById('ext-cnaps-timer-text');
+            const resultOutput = document.getElementById('ext-result-output');
+            const speedBadge = document.getElementById('ext-speed-badge');
+
+            if (banner) banner.classList.remove('hidden');
+            if (bannerText) bannerText.textContent = `图文已提取！正在检索【${bankName}】12 位总行联行号...`;
+
+            const t2 = performance.now();
+            if (timerText) timerText.textContent = '0.0s';
+            if (extStep2Timer) clearInterval(extStep2Timer);
+            extStep2Timer = setInterval(() => {
+                if (timerText) timerText.textContent = `${((performance.now() - t2) / 1000).toFixed(1)}s`;
+            }, 100);
+
+            try {
+                const cnapsReply = await extCallVisionOrTextLLM({
+                    systemPrompt: '你是中国现代化支付系统（CNAPS）12位银行总行联行号检索工具。只输出12位纯数字，不要输出任何其他文字。',
+                    userPrompt: `查询“${bankName}”总行的12位银行联行号，只输出12位数字。`,
+                    images: [],
+                    useOnlineSearch: true,
+                    expectJson: false
+                });
+
+                if (token !== extRunToken) return;
+                clearInterval(extStep2Timer);
+                const step2Sec = ((performance.now() - t2) / 1000).toFixed(1);
+
+                if (banner) banner.classList.add('hidden');
+                const match12 = cnapsReply.replace(/\s+/g, '').match(/(\d{12})/);
+                const code12 = match12 ? match12[1] : '';
+
+                if (code12 && bankName) {
+                    EXT_HEAD_OFFICE_CNAPS[bankName] = code12;
+                }
+                if (resultOutput) {
+                    resultOutput.value = extReplaceLineByKey(resultOutput.value, '总行联行号', code12);
+                    extUpdateHistoryItem(histId, resultOutput.value);
+                }
+                if (speedBadge) speedBadge.textContent = `⚡ 识图 ${step1Sec}s + 行号 ${step2Sec}s`;
+                if (code12) showToast(`总行联行号已自动填入：${code12}`);
+            } catch (err) {
+                clearInterval(extStep2Timer);
+                if (token !== extRunToken) return;
+                if (banner) banner.classList.add('hidden');
+                if (resultOutput) {
+                    resultOutput.value = extReplaceLineByKey(resultOutput.value, '总行联行号', '');
+                    extUpdateHistoryItem(histId, resultOutput.value);
+                }
+            }
+        }
+
+        async function extLookupCnapsStep2(branchName, histId, token, step1Sec) {
+            const banner = document.getElementById('ext-cnaps-banner');
+            const bannerText = document.getElementById('ext-cnaps-banner-text');
+            const timerText = document.getElementById('ext-cnaps-timer-text');
+            const resultOutput = document.getElementById('ext-result-output');
+            const speedBadge = document.getElementById('ext-speed-badge');
+
+            if (banner) banner.classList.remove('hidden');
+            if (bannerText) bannerText.textContent = `文字已提取！正在后台精查【${branchName}】的 12 位联行号...`;
+
+            const t2 = performance.now();
+            if (timerText) timerText.textContent = '0.0s';
+            if (extStep2Timer) clearInterval(extStep2Timer);
+            extStep2Timer = setInterval(() => {
+                if (timerText) timerText.textContent = `${((performance.now() - t2) / 1000).toFixed(1)}s`;
+            }, 100);
+
+            try {
+                const rawReply = await extCallVisionOrTextLLM({
+                    systemPrompt: '你是中国现代化支付系统（CNAPS）12位银行联行号检索工具。只输出12位纯数字，不要输出任何其他文字。',
+                    userPrompt: `查询“${branchName}”的12位银行联行号，只输出12位数字。`,
+                    images: [],
+                    useOnlineSearch: true,
+                    expectJson: false
+                });
+
+                if (token !== extRunToken) return;
+                clearInterval(extStep2Timer);
+                const step2Sec = ((performance.now() - t2) / 1000).toFixed(1);
+
+                const match12 = rawReply.replace(/\s+/g, '').match(/(\d{12})/);
+                const code12 = match12 ? match12[1] : '';
+
+                if (banner) banner.classList.add('hidden');
+                if (code12) {
+                    extSaveCnapsToCache(branchName, code12);
+                    if (resultOutput) resultOutput.value = extReplaceLineByKey(resultOutput.value, '行号', code12);
+                    extUpdateHistoryItem(histId, resultOutput.value);
+                    if (speedBadge) speedBadge.textContent = `⚡ 识图 ${step1Sec}s + 行号 ${step2Sec}s`;
+                    showToast(`12位联行号已自动填入（${step2Sec}s）：${code12}`);
+                } else {
+                    if (resultOutput) resultOutput.value = extReplaceLineByKey(resultOutput.value, '行号', '');
+                    extUpdateHistoryItem(histId, resultOutput.value);
+                    showToast('未能自动匹配到 12 位联行号，请手动核实补充', 'error');
+                }
+            } catch (err) {
+                clearInterval(extStep2Timer);
+                if (token !== extRunToken) return;
+                if (banner) banner.classList.add('hidden');
+                if (resultOutput) resultOutput.value = extReplaceLineByKey(resultOutput.value, '行号', '');
+                extUpdateHistoryItem(histId, resultOutput.value);
+            }
+        }
+
+        function extUpdateDetectedBadge(type) {
+            const badge = document.getElementById('ext-detected-badge');
+            if (!badge) return;
+            badge.classList.remove('hidden', 'bg-rose-50', 'text-rose-700', 'border-rose-200', 'bg-amber-50', 'text-amber-800', 'border-amber-300');
+            if (type === 'passbook') {
+                badge.textContent = '已分流：存折模板（6行）';
+                badge.classList.add('bg-amber-50', 'text-amber-800', 'border', 'border-amber-300');
+            } else {
+                badge.textContent = '已分流：银行卡模板（5行）';
+                badge.classList.add('bg-rose-50', 'text-rose-700', 'border', 'border-rose-200');
+            }
+        }
+
+        function extFillDemoTemplate(type) {
+            const out = document.getElementById('ext-result-output');
+            document.getElementById('ext-luhn-warning-banner')?.classList.add('hidden');
+            if (!out) return;
+            if (type === 'card') {
+                out.value = '户名：\n银行：\n卡号：\n开户行：\n总行联行号：';
+                extUpdateDetectedBadge('card');
+            } else {
+                out.value = '名字：\n银行：XXXX银行（存折）\n卡号：\n支行：\n行号：\n类型：活期存折';
+                extUpdateDetectedBadge('passbook');
+            }
+            out.focus();
+        }
+
+        function extCopyTextPure(text) {
+            const pure = String(text || '').replace(/[\*`#]/g, '').trim();
+            if (!pure) {
+                showToast('暂无可复制的提取结果', 'error');
+                return false;
+            }
+            const ta = document.createElement('textarea');
+            ta.value = pure;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('📋 已复制纯净无符号结果到剪贴板！');
+                return true;
+            } catch (err) {
+                showToast('复制失败，请手动全选复制', 'error');
+                return false;
+            } finally {
+                document.body.removeChild(ta);
+            }
+        }
+
+        function extCopyCurrentResult() {
+            const val = document.getElementById('ext-result-output')?.value || '';
+            if (extCopyTextPure(val)) {
+                const btn = document.getElementById('ext-copy-btn');
+                if (btn) {
+                    const orig = btn.innerHTML;
+                    btn.innerHTML = `<i class="fa-solid fa-check text-sm"></i><span>复制成功！</span>`;
+                    setTimeout(() => { btn.innerHTML = orig; }, 1400);
+                }
+            }
+        }
+
+        function extAddToHistory(text, typeLabel) {
+            const now = new Date();
+            const pad2 = n => String(n).padStart(2, '0');
+            const timeStr = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+            const id = 'ext_hist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+            extHistoryList.unshift({ id, time: timeStr, type: typeLabel, text });
+            if (extHistoryList.length > 30) extHistoryList.pop();
+            extSaveHistory();
+            extRenderHistory();
+            return id;
+        }
+
+        function extUpdateHistoryItem(id, newText) {
+            const item = extHistoryList.find(h => h.id === id);
+            if (item) {
+                item.text = newText;
+                extSaveHistory();
+                extRenderHistory();
+            }
+        }
+
+        function extSaveHistory() {
+            try { localStorage.setItem(EXT_HISTORY_KEY, JSON.stringify(extHistoryList)); } catch (e) {}
+        }
+
+        function extRenderHistory() {
+            const countEl = document.getElementById('ext-history-count');
+            const emptyEl = document.getElementById('ext-history-empty');
+            const listEl = document.getElementById('ext-history-list');
+            const clearBtn = document.getElementById('ext-clear-history-btn');
+
+            if (countEl) countEl.textContent = `${extHistoryList.length} 条`;
+            if (!listEl || !emptyEl) return;
+
+            if (extHistoryList.length === 0) {
+                emptyEl.classList.remove('hidden');
+                listEl.classList.add('hidden');
+                if (clearBtn) clearBtn.classList.add('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.classList.remove('hidden');
+            if (clearBtn) clearBtn.classList.remove('hidden');
+
+            listEl.innerHTML = extHistoryList.map(item => {
+                const isPass = item.type === '存折';
+                const badgeCls = isPass ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-rose-50 text-rose-700 border-rose-200';
+                const safeId = escapeHtml(item.id);
+                return `
+                    <div class="p-2.5 rounded-xl bg-white border border-[#E5E5EA] hover:border-rose-300 transition flex items-start justify-between gap-2.5">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-0.2 rounded-full text-[10px] font-bold border ${badgeCls}">${escapeHtml(item.type)}</span>
+                                <span class="text-[10px] font-mono text-[#86868B]">${escapeHtml(item.time)}</span>
+                            </div>
+                            <pre class="text-xs font-mono text-[#1D1D1F] whitespace-pre-wrap break-all leading-relaxed">${escapeHtml(item.text)}</pre>
+                        </div>
+                        <div class="flex flex-col gap-1 shrink-0">
+                            <button type="button" onclick="extCopyHistoryItem('${safeId}')" class="gold-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">复制</button>
+                            <button type="button" onclick="extLoadHistoryToEditor('${safeId}')" class="crimson-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">填入编辑</button>
+                            <button type="button" onclick="extDeleteHistoryItem('${safeId}')" class="text-[11px] text-[#86868B] hover:text-rose-600 cursor-pointer py-0.5">删除</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function extCopyHistoryItem(id) {
+            const item = extHistoryList.find(h => h.id === id);
+            if (item) extCopyTextPure(item.text);
+        }
+
+        function extLoadHistoryToEditor(id) {
+            const item = extHistoryList.find(h => h.id === id);
+            const out = document.getElementById('ext-result-output');
+            if (item && out) {
+                out.value = item.text;
+                extUpdateDetectedBadge(item.type === '存折' ? 'passbook' : 'card');
+                showToast('已填入上方编辑框');
+            }
+        }
+
+        function extDeleteHistoryItem(id) {
+            extHistoryList = extHistoryList.filter(h => h.id !== id);
+            extSaveHistory();
+            extRenderHistory();
+        }
+
+        function extClearAllHistory() {
+            extHistoryList = [];
+            extSaveHistory();
+            extRenderHistory();
+            showToast('提取历史记录已清空');
+        }
+
+        function extOpenLightboxByIdx(idx) {
+            const imgObj = extUploadedImages[idx];
+            if (!imgObj) return;
+            const modal = document.getElementById('ext-lightbox-modal');
+            const img = document.getElementById('ext-lightbox-img');
+            if (img) img.src = imgObj.dataUrl;
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function extCloseLightbox() { document.getElementById('ext-lightbox-modal')?.classList.add('hidden'); }
+        function extOpenRulesModal() { document.getElementById('ext-rules-modal')?.classList.remove('hidden'); }
+        function extCloseRulesModal() { document.getElementById('ext-rules-modal')?.classList.add('hidden'); }
+
+        window.addEventListener('DOMContentLoaded', initBankCardExtractorModule);
+    </script>
+</body>
+</html>
