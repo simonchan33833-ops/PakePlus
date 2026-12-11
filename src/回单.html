@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>昊龍DAYIWIN · 柜台转账回存单识别器</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --red-main: #b91c1c;
+    --red-dark: #7f1d1d;
+    --gold-main: #d97706;
+    --gold-light: #fef3c7;
+    --gold-border: #f59e0b;
+  }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #faf8f5;
+    color: #1f2937;
+  }
+  .header-banner {
+    background: linear-gradient(135deg, #991b1b 0%, #b91c1c 55%, #7f1d1d 100%);
+    border-bottom: 3px solid #f59e0b;
+  }
+  .gold-badge {
+    background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+    color: #451a03;
+  }
+  .drop-zone {
+    border: 2px dashed #d97706;
+    background-color: #fffbeb;
+    transition: all 0.2s ease;
+  }
+  .drop-zone.dragover, .drop-zone:hover {
+    border-color: #b91c1c;
+    background-color: #fef2f2;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+    color: #fff;
+    border: 1px solid #f59e0b;
+    transition: all 0.15s ease;
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #fff;
+    transition: all 0.15s ease;
+  }
+  .btn-gold:hover {
+    filter: brightness(1.06);
+  }
+  .field-input {
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.95rem;
+    width: 100%;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field-input:focus {
+    outline: none;
+    border-color: #b91c1c;
+    box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.15);
+  }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    padding: 12px 20px;
+    border-radius: 10px;
+    background: #1f2937;
+    color: #fff;
+    font-size: 14px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    border-left: 4px solid #f59e0b;
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: all 0.25s ease;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- 顶部导航栏 -->
+<header class="header-banner text-white px-5 py-3.5 shadow-md flex flex-wrap items-center justify-between gap-3">
+  <div class="flex items-center gap-3">
+    <span class="gold-badge font-bold px-2.5 py-1 rounded text-sm tracking-wider shadow-sm">昊龍DAYIWIN</span>
+    <div>
+      <h1 class="text-lg md:text-xl font-bold tracking-wide flex items-center gap-2">
+        柜台转账 / 回存单智能识别器
+      </h1>
+      <p class="text-xs text-amber-200">支持 Ctrl+V 粘贴截图 · 智能区分转账/现金与汇款凭证类型 · 一键纯净复制与存档</p>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <div id="apiStatusBadge" class="text-xs px-3 py-1.5 rounded-full bg-red-950/70 border border-amber-400/50 text-amber-200 flex items-center gap-1.5">
+      <span id="apiDot" class="w-2 h-2 rounded-full bg-yellow-400"></span>
+      <span id="apiStatusText">检测主站 API Key...</span>
+    </div>
+    <button onclick="toggleApiModal(true)" class="text-xs bg-amber-500 hover:bg-amber-400 text-red-950 font-bold px-3 py-1.5 rounded-lg shadow transition">
+      API 配置
+    </button>
+  </div>
+</header>
+
+<!-- 主工作区 -->
+<main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 space-y-6">
+
+  <!-- 上半部分：左右双栏（左图右结果） -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 左侧：图片上传 / Ctrl+V 粘贴预览区 (5列) -->
+    <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-amber-200/80 p-4 flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-bold text-red-800 flex items-center gap-1.5 text-base">
+          <span>📄</span> 1. 上传或粘贴回单/回存单凭证
+        </h2>
+        <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium">支持 Ctrl+V 直接粘贴</span>
+      </div>
+
+      <!-- 拖拽与粘贴触发区 -->
+      <div id="dropZone" class="drop-zone rounded-xl p-4 flex-1 min-h-[290px] flex flex-col items-center justify-center text-center cursor-pointer relative overflow-hidden" onclick="document.getElementById('fileInput').click()">
+        <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="handleFileSelect(event)" />
+
+        <!-- 默认提示 -->
+        <div id="uploadPlaceholder" class="space-y-2.5 p-4">
+          <div class="w-14 h-14 mx-auto rounded-full bg-red-100 text-red-700 flex items-center justify-center text-2xl shadow-inner">
+            📋
+          </div>
+          <p class="font-bold text-gray-800 text-base">点击选择照片，或直接按 <kbd class="px-2 py-0.5 bg-white border border-gray-300 rounded text-red-700 shadow-sm">Ctrl + V</kbd> 粘贴</p>
+          <p class="text-xs text-gray-500 leading-relaxed">
+            支持银行柜台转账回单、现金回存单、ATM凭条、电子回单截图<br/>
+            图片自动压缩优化，识别又快又准
+          </p>
+        </div>
+
+        <!-- 图片预览容器 -->
+        <div id="previewContainer" class="hidden w-full h-full flex flex-col items-center justify-center">
+          <img id="previewImg" src="" alt="回单预览" class="max-h-[340px] w-auto object-contain rounded-lg shadow border border-gray-200" />
+          <div class="mt-3 flex items-center gap-2" onclick="event.stopPropagation()">
+            <button type="button" onclick="document.getElementById('fileInput').click()" class="text-xs px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium">
+              更换图片
+            </button>
+            <button type="button" onclick="clearImage()" class="text-xs px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg font-medium">
+              清空
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 识别按钮组 -->
+      <div class="mt-4 flex items-center gap-2.5">
+        <button id="recognizeBtn" onclick="startOCR()" class="btn-primary flex-1 py-2.5 px-4 rounded-xl font-bold text-base shadow flex items-center justify-center gap-2">
+          <span>🔍</span> <span id="recognizeBtnText">立即提取回单信息</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 右侧：结构化提取表单 + 纯净文本输出 (7列) -->
+    <div class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-amber-200/80 p-4 md:p-5 flex flex-col justify-between">
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2.5 border-b border-gray-100">
+          <h2 class="font-bold text-red-800 flex items-center gap-1.5 text-base">
+            <span>🧾</span> 2. 提取结果核对（可直接微调）
+          </h2>
+          <div class="flex items-center gap-2">
+            <select id="docTypeTag" onchange="syncPureText()" class="text-xs border border-amber-300 bg-amber-50 text-amber-900 font-semibold rounded-lg px-2.5 py-1 focus:outline-none">
+        <!-- 核心字段网格：包含交易方式、到账方式、汇款凭证类型、付款人及身份证、收款人、卡号、银行、金额、汇款时间、用途和附言 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-red-800 mb-1">交易方式（转账 / 现金）</label>
+            <input type="text" id="f_payMethod" list="payMethodOptions" oninput="syncPureText()" placeholder="转账 / 现金 / 无" class="field-input font-bold text-red-700" />
+            <datalist id="payMethodOptions">
+              <option value="转账"></option>
+              <option value="现金"></option>
+              <option value="无"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-red-800 mb-1">到账方式（是否实时到账）</label>
+            <input type="text" id="f_arrivalType" list="arrivalTypeOptions" oninput="syncPureText()" placeholder="实时到账 / 普通到账 / 次日到账 / 无" class="field-input font-bold text-emerald-700" />
+            <datalist id="arrivalTypeOptions">
+              <option value="实时到账"></option>
+              <option value="普通到账"></option>
+              <option value="次日到账"></option>
+              <option value="无"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-red-800 mb-1">转账人汇款凭证类型</label>
+            <input type="text" id="f_payerCertType" list="payerCertTypeOptions" oninput="syncPureText()" placeholder="身份证 / 银行卡 / 无卡/现金/未标明" class="field-input font-semibold text-amber-900" />
+            <datalist id="payerCertTypeOptions">
+              <option value="身份证"></option>
+              <option value="银行卡"></option>
+              <option value="无卡/现金/未标明"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">付款人（汇款人 / 交款人）</label>
+            <input type="text" id="f_payer" oninput="syncPureText()" placeholder="例如：张三（现金回存可填交款人或无）" class="field-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">付款人身份证</label>
+            <input type="text" id="f_payerId" oninput="syncPureText()" placeholder="提取付款人/经办人身份证号，无则填无" class="field-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">收款人姓名（户名）</label>
+            <input type="text" id="f_payee" oninput="syncPureText()" placeholder="例如：李四 / 某有限公司" class="field-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">收款人卡号（账号）</label>
+            <input type="text" id="f_account" oninput="syncPureText()" placeholder="提取完整银行账号或卡号" class="field-input font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">银行（开户行 / 经办行）</label>
+            <input type="text" id="f_bank" oninput="syncPureText()" placeholder="例如：中国农业银行XX支行" class="field-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">金额（小写金额）</label>
+            <input type="text" id="f_amount" oninput="syncPureText()" placeholder="例如：50000.00" class="field-input font-bold text-red-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">汇款时间</label>
+            <input type="text" id="f_date" oninput="syncPureText()" placeholder="例如：2026-12-02 14:35:20（无时间保留日期）" class="field-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">用途和附言</label>
+            <input type="text" id="f_remark" oninput="syncPureText()" placeholder="例如：货款、往来款、现金存款等" class="field-input" />
+          </div>
+        </div>
+
+        <!-- 纯净文本预览框 -->
+        <div class="mt-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-red-800">纯净排版文本（无多余符号，可直接发微信/存档）</label>
+            <span class="text-[11px] text-gray-400">自动同步上方输入框修改</span>
+          </div>
+          <textarea id="pureTextOutput" rows="11" class="w-full rounded-xl border border-amber-300 bg-amber-50/40 p-3 text-sm leading-relaxed text-gray-900 font-medium focus:outline-none focus:border-red-700" readonly></textarea>
+        </div>
+      </div>
+
+      <!-- 底部操作按钮 -->
+      <div class="mt-4 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2.5">
+        <button onclick="copyPureText()" class="btn-primary flex-1 min-w-[160px] py-2.5 px-4 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-1.5">
+          <span>📋</span> 一键复制纯净文本
+        </button>
+        <button onclick="saveToHistory()" class="btn-gold py-2.5 px-4 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-1.5">
+          <span>💾</span> 保存到历史记录
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下半部分：历史识别记录 -->
+  <section class="bg-white rounded-xl shadow-sm border border-amber-200/80 p-4 md:p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-2">
+        <h2 class="font-bold text-red-800 text-base">📚 3. 本地识别历史记录</h2>
+        <span id="historyCount" class="text-xs bg-red-100 text-red-800 font-bold px-2.5 py-0.5 rounded-full">0 条</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="text" id="searchHistory" oninput="renderHistory()" placeholder="搜索方式/姓名/身份证/卡号/银行..." class="text-xs border border-gray-300 rounded-lg px-3 py-1.5 w-56 focus:outline-none focus:border-red-700" />
+        <button onclick="exportExcel()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm transition">
+          导出 Excel
+        </button>
+        <button onclick="exportJSON()" class="text-xs bg-slate-700 hover:bg-slate-800 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm transition">
+          备份 JSON
+        </button>
+        <button onclick="clearAllHistory()" class="text-xs bg-red-50 hover:bg-red-100 text-red-700 font-medium px-3 py-1.5 rounded-lg transition">
+          清空全部
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-sm">
+        <thead>
+          <tr class="bg-amber-50 text-red-900 border-b border-amber-200 text-xs">
+            <th class="py-2.5 px-3 font-bold">保存时间</th>
+            <th class="py-2.5 px-3 font-bold">交易方式</th>
+            <th class="py-2.5 px-3 font-bold">到账方式</th>
+            <th class="py-2.5 px-3 font-bold">汇款凭证类型</th>
+            <th class="py-2.5 px-3 font-bold">付款人</th>
+            <th class="py-2.5 px-3 font-bold">付款人身份证</th>
+            <th class="py-2.5 px-3 font-bold">收款人姓名</th>
+            <th class="py-2.5 px-3 font-bold">收款人卡号</th>
+            <th class="py-2.5 px-3 font-bold">银行</th>
+            <th class="py-2.5 px-3 font-bold">金额</th>
+            <th class="py-2.5 px-3 font-bold">汇款时间</th>
+            <th class="py-2.5 px-3 font-bold">用途和附言</th>
+            <th class="py-2.5 px-3 font-bold text-right">操作</th>
+          </tr>
+        </thead>
+        <tbody id="historyTableBody" class="divide-y divide-gray-100 text-xs md:text-sm">
+          <!-- 动态渲染 -->
+        </tbody>
+      </table>
+      <div id="emptyHistoryTip" class="text-center py-8 text-gray-400 text-sm">
+        暂无保存的历史记录，识别回单后点击“保存到历史记录”即可在此查看与导出。
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- API 设置弹窗（与主站共用 localStorage Key） -->
+<div id="apiModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-amber-400">
+    <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+      <h3 class="font-bold text-red-800 text-base">🔑 API 接口配置（与 DAYIWIN 主站同步）</h3>
+      <button onclick="toggleApiModal(false)" class="text-gray-400 hover:text-gray-700 text-xl font-bold">&times;</button>
+    </div>
+    <div class="mt-4 space-y-3 text-sm">
+      <p class="text-xs text-gray-500 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+        本模块会自动读取主站（dayiwin.html / bank_extractor.html）已保存的 API Key 与接口地址。如需单独修改，可在下方保存：
+      </p>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">接口类型 / 中转服务</label>
+        <select id="cfgProvider" onchange="onProviderChange()" class="field-input text-sm">
+          <option value="openrouter">OpenRouter 中转（支持微信/支付宝充值）</option>
+          <option value="gemini">Google Gemini 官方接口</option>
+          <option value="custom">自定义 OpenAI 兼容中转地址</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">API Base URL（接口地址）</label>
+        <input type="text" id="cfgBaseUrl" placeholder="https://openrouter.ai/api/v1" class="field-input text-xs font-mono" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">API Key（密钥）</label>
+        <input type="password" id="cfgApiKey" placeholder="sk-or-v1-... 或 AIzaSy..." class="field-input text-xs font-mono" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">视觉识别模型（推荐 Flash 极速高精）</label>
+        <input type="text" id="cfgModel" value="google/gemini-3-flash-preview" class="field-input text-xs font-mono" />
+      </div>
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <button onclick="toggleApiModal(false)" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold">取消</button>
+      <button onclick="saveApiConfig()" class="btn-primary px-4 py-2 rounded-lg text-xs font-bold">保存并同步</button>
+    </div>
+  </div>
+</div>
+
+<!-- 悬浮提示 -->
+<div id="toast" class="toast"></div>
+
+<script>
+  // ==================== 1. 状态与常量 ====================
+  const HISTORY_STORAGE_KEY = 'dayiwin_bank_receipt_history_v1';
+  let currentBase64Image = '';
+  let historyList = [];
+
+  // ==================== 2. 主站 API Key 自动探测与共用逻辑 ====================
+  function detectSharedApiConfig() {
+    // 兼容主站可能使用的多种 localStorage 键名
+    const possibleKeyNames = [
+      'dayiwin_api_key',
+      'openrouter_api_key',
+      'gemini_api_key',
+      'api_key',
+      'DAYIWIN_API_KEY',
+      'bank_extractor_api_key'
+    ];
+    const possibleUrlNames = [
+      'dayiwin_api_url',
+      'dayiwin_base_url',
+      'openrouter_base_url',
+      'api_base_url'
+    ];
+    const possibleModelNames = [
+      'dayiwin_vision_model',
+      'dayiwin_model',
+      'bank_extractor_model'
+    ];
+
+    let foundKey = '';
+    for (const k of possibleKeyNames) {
+      const val = localStorage.getItem(k);
+      if (val && val.trim().length > 8) {
+        foundKey = val.trim();
+        break;
+      }
+    }
+
+    // 尝试从主站可能存储的 JSON 配置对象中读取
+    if (!foundKey) {
+      const configJsonKeys = ['dayiwin_config', 'dayiwin_settings', 'api_config'];
+      for (const ck of configJsonKeys) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(ck) || 'null');
+          if (obj && (obj.apiKey || obj.key || obj.openrouterKey || obj.geminiKey)) {
+            foundKey = (obj.apiKey || obj.key || obj.openrouterKey || obj.geminiKey).trim();
+            break;
+          }
+        } catch (e) {}
+      }
+    }
+
+    let foundUrl = '';
+    for (const u of possibleUrlNames) {
+      const val = localStorage.getItem(u);
+      if (val && val.trim()) {
+        foundUrl = val.trim();
+        break;
+      }
+    }
+
+    let foundModel = '';
+    for (const m of possibleModelNames) {
+      const val = localStorage.getItem(m);
+      if (val && val.trim()) {
+        foundModel = val.trim();
+        break;
+      }
+    }
+
+    // 自动判断接口类型
+    let provider = localStorage.getItem('dayiwin_api_provider') || '';
+    if (!provider) {
+      if (foundKey.startsWith('AIza')) {
+        provider = 'gemini';
+      } else {
+        provider = 'openrouter';
+      }
+    }
+
+    if (!foundUrl) {
+      foundUrl = provider === 'gemini'
+        ? 'https://generativelanguage.googleapis.com/v1beta'
+        : 'https://openrouter.ai/api/v1';
+    }
+
+    if (!foundModel) {
+      foundModel = provider === 'gemini'
+        ? 'gemini-3-flash-preview'
+        : 'google/gemini-3-flash-preview';
+    } else if (foundModel === 'google/gemini-2.5-flash') {
+      // 自动迁移已下线的旧模型 ID
+      foundModel = 'google/gemini-3-flash-preview';
+    }
+
+    return { provider, baseUrl: foundUrl, apiKey: foundKey, model: foundModel };
+  }
+
+  function updateApiBadge() {
+    const cfg = detectSharedApiConfig();
+    const dot = document.getElementById('apiDot');
+    const txt = document.getElementById('apiStatusText');
+    if (cfg.apiKey) {
+      dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+      const masked = cfg.apiKey.slice(0, 6) + '***' + cfg.apiKey.slice(-4);
+      txt.textContent = `已连接主站 Key (${masked})`;
+    } else {
+      dot.className = 'w-2 h-2 rounded-full bg-red-400';
+      txt.textContent = '未检测到 API Key（点击右侧配置）';
+    }
+  }
+
+  function toggleApiModal(show) {
+    const modal = document.getElementById('apiModal');
+    if (show) {
+      const cfg = detectSharedApiConfig();
+      document.getElementById('cfgProvider').value = cfg.provider;
+      document.getElementById('cfgBaseUrl').value = cfg.baseUrl;
+      document.getElementById('cfgApiKey').value = cfg.apiKey;
+      document.getElementById('cfgModel').value = cfg.model;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    } else {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }
+
+  function onProviderChange() {
+    const p = document.getElementById('cfgProvider').value;
+    const urlInput = document.getElementById('cfgBaseUrl');
+    const modelInput = document.getElementById('cfgModel');
+    if (p === 'gemini') {
+      urlInput.value = 'https://generativelanguage.googleapis.com/v1beta';
+      modelInput.value = 'gemini-3-flash-preview';
+    } else if (p === 'openrouter') {
+      urlInput.value = 'https://openrouter.ai/api/v1';
+      modelInput.value = 'google/gemini-3-flash-preview';
+    }
+  }
+
+  function saveApiConfig() {
+    const provider = document.getElementById('cfgProvider').value;
+    const baseUrl = document.getElementById('cfgBaseUrl').value.trim();
+    const apiKey = document.getElementById('cfgApiKey').value.trim();
+    const model = document.getElementById('cfgModel').value.trim();
+
+    localStorage.setItem('dayiwin_api_provider', provider);
+    localStorage.setItem('dayiwin_api_url', baseUrl);
+    localStorage.setItem('dayiwin_api_key', apiKey);
+    localStorage.setItem('dayiwin_vision_model', model);
+
+    updateApiBadge();
+    toggleApiModal(false);
+    showToast('API 配置已保存并与主站同步');
+  }
+
+  // ==================== 3. 图片上传、拖拽与 Ctrl+V 粘贴交互 ====================
+  function processImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      showToast('请上传或粘贴有效的图片文件');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      compressImage(e.target.result, 1600, 0.88, (compressedDataUrl) => {
+        currentBase64Image = compressedDataUrl;
+        document.getElementById('previewImg').src = compressedDataUrl;
+        document.getElementById('uploadPlaceholder').classList.add('hidden');
+        document.getElementById('previewContainer').classList.remove('hidden');
+        showToast('回单图片已加载，正在自动识别...');
+        // 粘贴或上传后自动触发识别，提升效率
+        startOCR();
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function compressImage(dataUrl, maxDim, quality, callback) {
+    const img = new Image();
+    img.onload = function() {
+      let w = img.width;
+      let h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) {
+          h = Math.round((h * maxDim) / w);
+          w = maxDim;
+        } else {
+          w = Math.round((w * maxDim) / h);
+          h = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      callback(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.src = dataUrl;
+  }
+
+  function handleFileSelect(e) {
+    const file = e.target.files[0];
+    if (file) processImageFile(file);
+  }
+
+  function clearImage() {
+    currentBase64Image = '';
+    document.getElementById('fileInput').value = '';
+    document.getElementById('previewImg').src = '';
+    document.getElementById('previewContainer').classList.add('hidden');
+    document.getElementById('uploadPlaceholder').classList.remove('hidden');
+  }
+
+  // 全局监听 Ctrl+V 粘贴图片
+  window.addEventListener('paste', function(e) {
+    const items = (e.clipboardData || e.originalEvent.clipboardData)?.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf('image') !== -1) {
+        const blob = items[i].getAsFile();
+        processImageFile(blob);
+        e.preventDefault();
+        break;
+      }
+    }
+  });
+
+  // 拖拽支持
+  const dropZone = document.getElementById('dropZone');
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('dragover');
+  });
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      processImageFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  // ==================== 4. AI 视觉识别核心逻辑 ====================
+  async function startOCR() {
+    if (!currentBase64Image) {
+      showToast('请先上传或按 Ctrl+V 粘贴回单照片');
+      return;
+    }
+
+    const cfg = detectSharedApiConfig();
+    if (!cfg.apiKey) {
+      showToast('请先配置 API Key');
+      toggleApiModal(true);
+      return;
+    }
+
+    const btn = document.getElementById('recognizeBtn');
+    const btnText = document.getElementById('recognizeBtnText');
+    btn.disabled = true;
+    btn.classList.add('opacity-75', 'cursor-not-allowed');
+    btnText.textContent = '正在精准提取回单要素...';
+
+    const promptText = `你是一个专业的中国银行业务凭证OCR识别专家。请仔细识别这张银行柜台转账回单、现金回存单或汇款凭证照片，严格提取以下全部字段，并以纯 JSON 格式返回（不要包含 markdown 代码块标记）：
+
+{
+  "doc_type": "凭证类型（例如：柜台转账回单 或 现金回存单）",
+  "pay_method": "交易方式（严格判断是'转账'还是'现金'，如为现金存款/回存填'现金'，如为账户转账/汇款填'转账'，看不清或未标明填'无'）",
+  "arrival_type": "到账方式（查看回单上是否有'实时到账 / 实时汇出 / 加急 / 普通到账 / 2小时后汇出 / 次日到账'等字样，严格提取并归类为'实时到账'、'普通到账'、'次日到账'或实际标注的到账方式，回单未标注或看不清则填'无'）",
+  "payer_cert_type": "转账人汇款凭证类型（严格判断转账人使用的是'身份证'还是'银行卡'汇款；如为无卡现金回存或未体现凭证类型，填'无卡/现金/未标明'）",
+  "payer": "付款人/汇款人/交款人全称（没有或未标明填'无'）",
+  "payer_id": "付款人/经办人身份证号码（没有或未标明填'无'）",
+  "payee": "收款人姓名/户名全称",
+  "account": "收款人卡号或银行账号（保留完整数字，去除多余空格）",
+  "bank": "收款人开户银行或经办银行全称（尽量识别出具体分行/支行名称）",
+  "amount": "交易小写金额（仅保留数字和两位小数，如 50000.00，不要人民币符号）",
+  "date": "汇款时间（尽量提取完整日期+具体时间，如 2026-12-02 14:35:20；无具体时间则保留日期 YYYY-MM-DD；没有填'无'）",
+  "remark": "用途和附言（提取用途、摘要、附言或备注内容，没有则填'无'）"
+}
+
+要求：
+1. 仔细核对打印文字与手写数字，尤其是业务类型（现金/转账）、到账方式（实时到账/普通到账/次日到账等）、凭卡或凭身份证办理字样、金额大小写对照、账号位数、印章上的银行名称。
+2. 严禁编造不存在的信息，未标明或看不清的字段按要求填'无'或留空。
+3. 只输出合法的 JSON 对象。`;
+
+    try {
+      let rawContent = '';
+
+      if (cfg.provider === 'gemini' || cfg.baseUrl.includes('generativelanguage.googleapis.com')) {
+        // Google Gemini 原生格式
+        const base64Data = currentBase64Image.split(',')[1];
+        const mimeType = currentBase64Image.split(';')[0].split(':')[1] || 'image/jpeg';
+        const endpoint = `${cfg.baseUrl.replace(/\/$/, '')}/models/${cfg.model}:generateContent?key=${cfg.apiKey}`;
+
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.1
+            }
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error?.message || `请求失败 (${response.status})`);
+        }
+        rawContent = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      } else {
+        // OpenRouter / OpenAI 兼容格式（内置模型下线自动回退机制）
+        const endpoint = `${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`;
+        const candidateModels = Array.from(new Set([
+          cfg.model,
+          'google/gemini-3-flash-preview',
+          'google/gemini-2.5-flash-lite',
+          'openai/gpt-4o-mini'
+        ]));
+
+        let lastError = null;
+        for (const targetModel of candidateModels) {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${cfg.apiKey}`,
+              'HTTP-Referer': window.location.href,
+              'X-Title': 'DAYIWIN Bank Receipt OCR'
+            },
+            body: JSON.stringify({
+              model: targetModel,
+              temperature: 0.1,
+              messages: [{
+                role: 'user',
+                content: [
+                  { type: 'text', text: promptText },
+                  { type: 'image_url', image_url: { url: currentBase64Image } }
+                ]
+              }]
+            })
+          });
+
+          const data = await response.json();
+          if (response.ok) {
+            rawContent = data.choices?.[0]?.message?.content || '';
+            if (targetModel !== cfg.model) {
+              localStorage.setItem('dayiwin_vision_model', targetModel);
+            }
+            lastError = null;
+            break;
+          } else {
+            lastError = new Error(data.error?.message || `请求失败 (${response.status})`);
+            // 仅在模型不可用(404/no provider)时尝试下一个备用模型
+            if (response.status !== 404 && !String(lastError.message).includes('no provider')) {
+              throw lastError;
+            }
+          }
+        }
+        if (lastError) {
+          throw lastError;
+        }
+      }
+
+      // 清洗 JSON 字符串
+      const cleaned = rawContent.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        throw new Error('模型返回格式异常，请重试');
+      }
+
+      const result = JSON.parse(jsonMatch[0]);
+
+      document.getElementById('f_payMethod').value = cleanSymbols(result.pay_method || '无');
+      document.getElementById('f_arrivalType').value = cleanSymbols(result.arrival_type || '无');
+      document.getElementById('f_payerCertType').value = cleanSymbols(result.payer_cert_type || '无卡/现金/未标明');
+      document.getElementById('f_payer').value = cleanSymbols(result.payer || '无');
+      document.getElementById('f_payerId').value = cleanSymbols(result.payer_id || '无').replace(/\s+/g, '');
+      document.getElementById('f_payee').value = cleanSymbols(result.payee || '');
+      document.getElementById('f_account').value = (result.account || '').replace(/\s+/g, '');
+      document.getElementById('f_bank').value = cleanSymbols(result.bank || '');
+      document.getElementById('f_amount').value = cleanSymbols(result.amount || '');
+      document.getElementById('f_date').value = cleanSymbols(result.date || '无');
+      document.getElementById('f_remark').value = cleanSymbols(result.remark || '无');
+
+      if ((result.doc_type && result.doc_type.includes('回存')) || result.pay_method === '现金') {
+        document.getElementById('docTypeTag').value = '现金回存单';
+      } else {
+        document.getElementById('docTypeTag').value = '柜台转账回单';
+      }
+
+      syncPureText();
+      showToast('识别完成！已生成纯净文本');
+    } catch (err) {
+      console.error(err);
+      showToast('识别出错：' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('opacity-75', 'cursor-not-allowed');
+      btnText.textContent = '立即提取回单信息';
+    }
+  }
+
+  // 去除多余符号，保证文本纯净
+  function cleanSymbols(str) {
+    return String(str).replace(/[*#`~]/g, '').trim();
+  }
+
+  // ==================== 5. 纯净文本生成与一键复制 ====================
+  function syncPureText() {
+    const payMethod = document.getElementById('f_payMethod').value.trim() || '无';
+    const arrivalType = document.getElementById('f_arrivalType').value.trim() || '无';
+    const payerCertType = document.getElementById('f_payerCertType').value.trim() || '无卡/现金/未标明';
+    const payer = document.getElementById('f_payer').value.trim() || '无';
+    const payerId = document.getElementById('f_payerId').value.trim() || '无';
+    const payee = document.getElementById('f_payee').value.trim() || '无';
+    const account = document.getElementById('f_account').value.trim() || '无';
+    const bank = document.getElementById('f_bank').value.trim() || '无';
+    const amount = document.getElementById('f_amount').value.trim() || '0.00';
+    const date = document.getElementById('f_date').value.trim() || '无';
+    const remark = document.getElementById('f_remark').value.trim() || '无';
+
+    const pureText =
+`交易方式：${payMethod}
+到账方式：${arrivalType}
+收款人姓名：${payee}
+汇款时间：${date}
+收款人卡号：${account}
+用途和附言：${remark}
+转账人汇款凭证类型：${payerCertType}
+付款人：${payer}
+付款人身份证：${payerId}
+银行：${bank}
+金额：${amount}`;
+
+    document.getElementById('pureTextOutput').value = pureText;
+  }
+
+  function copyPureText() {
+    const text = document.getElementById('pureTextOutput').value;
+    if (!text.trim()) {
+      showToast('当前没有可复制的内容');
+      return;
+    }
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('已复制纯净文本到剪贴板！');
+    }).catch(() => {
+      const ta = document.getElementById('pureTextOutput');
+      ta.select();
+      document.execCommand('copy');
+      showToast('已复制纯净文本到剪贴板！');
+    });
+  }
+
+  function resetFields() {
+    ['f_payMethod', 'f_arrivalType', 'f_payerCertType', 'f_payer', 'f_payerId', 'f_payee', 'f_account', 'f_bank', 'f_amount', 'f_date', 'f_remark'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    syncPureText();
+    showToast('已清空当前输入框');
+  }
+
+  // ==================== 6. 本地历史记录管理与导出 ====================
+  function loadHistory() {
+    try {
+      historyList = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]');
+    } catch (e) {
+      historyList = [];
+    }
+    renderHistory();
+  }
+
+  function saveToHistory() {
+    const payMethod = document.getElementById('f_payMethod').value.trim();
+    const arrivalType = document.getElementById('f_arrivalType').value.trim();
+    const payerCertType = document.getElementById('f_payerCertType').value.trim();
+    const payer = document.getElementById('f_payer').value.trim();
+    const payerId = document.getElementById('f_payerId').value.trim();
+    const payee = document.getElementById('f_payee').value.trim();
+    const account = document.getElementById('f_account').value.trim();
+    const bank = document.getElementById('f_bank').value.trim();
+    const amount = document.getElementById('f_amount').value.trim();
+    const date = document.getElementById('f_date').value.trim();
+    const remark = document.getElementById('f_remark').value.trim() || '无';
+
+    if (!payee && !account && !amount) {
+      showToast('请先识别或填写回单信息后再保存');
+      return;
+    }
+
+    const now = new Date();
+    const saveTime = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+    const record = {
+      id: Date.now(),
+      saveTime,
+      payMethod: payMethod || '无',
+      arrivalType: arrivalType || '无',
+      payerCertType: payerCertType || '无卡/现金/未标明',
+      payer: payer || '无',
+      payerId: payerId || '无',
+      payee: payee || '无',
+      account: account || '无',
+      bank: bank || '无',
+      amount: amount || '0.00',
+      date: date || '无',
+      remark
+    };
+
+    historyList.unshift(record);
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyList));
+    renderHistory();
+    showToast('已保存到本地历史记录');
+  }
+
+  function renderHistory() {
+    const kw = (document.getElementById('searchHistory').value || '').trim().toLowerCase();
+    const tbody = document.getElementById('historyTableBody');
+    const emptyTip = document.getElementById('emptyHistoryTip');
+    const countBadge = document.getElementById('historyCount');
+
+    const filtered = historyList.filter(item => {
+      if (!kw) return true;
+      return [
+        item.payMethod || '无',
+        item.arrivalType || '无',
+        item.payerCertType || '无卡/现金/未标明',
+        item.payer,
+        item.payerId || '无',
+        item.payee,
+        item.account,
+        item.bank,
+        item.amount,
+        item.date,
+        item.remark
+      ].some(v => String(v).toLowerCase().includes(kw));
+    });
+
+    countBadge.textContent = `${historyList.length} 条`;
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      emptyTip.classList.remove('hidden');
+      return;
+    }
+
+    emptyTip.classList.add('hidden');
+    tbody.innerHTML = filtered.map(item => `
+      <tr class="hover:bg-amber-50/60 transition">
+        <td class="py-2.5 px-3 text-gray-500 whitespace-nowrap text-xs">${item.saveTime}</td>
+        <td class="py-2.5 px-3 whitespace-nowrap">
+          <span class="px-2 py-0.5 rounded text-xs font-bold ${item.payMethod === '现金' ? 'bg-amber-100 text-amber-900' : 'bg-red-50 text-red-700'}">
+            ${escapeHtml(item.payMethod || '无')}
+          </span>
+        </td>
+        <td class="py-2.5 px-3 whitespace-nowrap">
+          <span class="px-2 py-0.5 rounded text-xs font-bold ${item.arrivalType === '实时到账' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}">
+            ${escapeHtml(item.arrivalType || '无')}
+          </span>
+        </td>
+        <td class="py-2.5 px-3 whitespace-nowrap text-xs font-medium text-gray-700">${escapeHtml(item.payerCertType || '无卡/现金/未标明')}</td>
+        <td class="py-2.5 px-3 font-medium">${escapeHtml(item.payer)}</td>
+        <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(item.payerId || '无')}</td>
+        <td class="py-2.5 px-3 font-bold text-gray-900">${escapeHtml(item.payee)}</td>
+        <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(item.account)}</td>
+        <td class="py-2.5 px-3">${escapeHtml(item.bank)}</td>
+        <td class="py-2.5 px-3 font-bold text-red-700 whitespace-nowrap">${escapeHtml(item.amount)}</td>
+        <td class="py-2.5 px-3 whitespace-nowrap text-xs">${escapeHtml(item.date)}</td>
+        <td class="py-2.5 px-3 text-gray-600 max-w-[160px] truncate" title="${escapeHtml(item.remark)}">${escapeHtml(item.remark)}</td>
+        <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
+          <button onclick="copyHistoryItem(${item.id})" class="text-xs px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded font-bold">复制</button>
+          <button onclick="loadHistoryItem(${item.id})" class="text-xs px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded font-medium">回填</button>
+          <button onclick="deleteHistoryItem(${item.id})" class="text-xs px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded">删除</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function copyHistoryItem(id) {
+    const item = historyList.find(x => x.id === id);
+    if (!item) return;
+    const text =
+`交易方式：${item.payMethod || '无'}
+到账方式：${item.arrivalType || '无'}
+收款人姓名：${item.payee}
+汇款时间：${item.date}
+收款人卡号：${item.account}
+用途和附言：${item.remark}
+转账人汇款凭证类型：${item.payerCertType || '无卡/现金/未标明'}
+付款人：${item.payer}
+付款人身份证：${item.payerId || '无'}
+银行：${item.bank}
+金额：${item.amount}`;
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('已复制该条回单纯净文本！');
+    });
+  }
+
+  function loadHistoryItem(id) {
+    const item = historyList.find(x => x.id === id);
+    if (!item) return;
+    document.getElementById('f_payMethod').value = item.payMethod || '无';
+    document.getElementById('f_arrivalType').value = item.arrivalType || '无';
+    document.getElementById('f_payerCertType').value = item.payerCertType || '无卡/现金/未标明';
+    document.getElementById('f_payer').value = item.payer;
+    document.getElementById('f_payerId').value = item.payerId || '无';
+    document.getElementById('f_payee').value = item.payee;
+    document.getElementById('f_account').value = item.account;
+    document.getElementById('f_bank').value = item.bank;
+    document.getElementById('f_amount').value = item.amount;
+    document.getElementById('f_date').value = item.date;
+    document.getElementById('f_remark').value = item.remark;
+    syncPureText();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('已将该记录回填至编辑区');
+  }
+
+  function deleteHistoryItem(id) {
+    historyList = historyList.filter(x => x.id !== id);
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyList));
+    renderHistory();
+    showToast('已删除该条记录');
+  }
+
+  function clearAllHistory() {
+    if (!historyList.length) return;
+    if (!confirm('确定要清空所有历史识别记录吗？建议先导出备份。')) return;
+    historyList = [];
+    localStorage.setItem(HISTORY_STORAGE_KEY, '[]');
+    renderHistory();
+    showToast('已清空所有历史记录');
+  }
+
+  function exportExcel() {
+    if (!historyList.length) {
+      showToast('暂无记录可导出');
+      return;
+    }
+    const rows = historyList.map(item => ({
+      '保存时间': item.saveTime,
+      '交易方式': item.payMethod || '无',
+      '到账方式': item.arrivalType || '无',
+      '转账人汇款凭证类型': item.payerCertType || '无卡/现金/未标明',
+      '付款人': item.payer,
+      '付款人身份证': item.payerId || '无',
+      '收款人姓名': item.payee,
+      '收款人卡号': item.account,
+      '银行': item.bank,
+      '金额': item.amount,
+      '汇款时间': item.date,
+      '用途和附言': item.remark
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '柜台回单识别记录');
+    const ts = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `DAYIWIN_柜台转账回存单记录_${ts}.xlsx`);
+    showToast('Excel 文件已导出');
+  }
+
+  function exportJSON() {
+    if (!historyList.length) {
+      showToast('暂无记录可备份');
+      return;
+    }
+    const blob = new Blob([JSON.stringify(historyList, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const ts = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `DAYIWIN_回单记录备份_${ts}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('JSON 备份已下载');
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
+      t.classList.remove('show');
+    }, 2600);
+  }
+
+  // ==================== 7. 页面初始化 ====================
+  window.addEventListener('DOMContentLoaded', () => {
+    updateApiBadge();
+    syncPureText();
+    loadHistory();
+  });
+</script>
+</body>
+</html>
