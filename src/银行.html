@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>全国银行标准名录 & 支行电话联行号查询</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans SC", "PingFang SC", sans-serif;
+            background: #FAFAFC;
+            color: #1D1D1F;
+            margin: 0;
+            padding: 12px;
+        }
+        .gold-btn {
+            background: linear-gradient(180deg, #E11D48 0%, #BE123C 100%);
+            color: #FFFFFF;
+            font-weight: 600;
+            border: 1px solid rgba(190, 18, 60, 0.85);
+            box-shadow: 0 2px 8px rgba(225, 29, 72, 0.25);
+            transition: all 0.2s ease;
+        }
+        .gold-btn:hover {
+            background: linear-gradient(180deg, #F43F5E 0%, #E11D48 100%);
+        }
+        .crimson-btn {
+            background: #FFFFFF;
+            border: 1px solid #E5E5EA;
+            color: #BE123C;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .crimson-btn:hover {
+            background: #FFF1F2;
+            border-color: #FDA4AF;
+            color: #9F1239;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.18); border-radius: 9999px; }
+    </style>
+</head>
+<body>
+    <div class="max-w-[1680px] mx-auto p-4 rounded-2xl bg-[#F5F5F7] border border-[#E5E5EA] space-y-3">
+        <!-- 顶部标题、备份管理与全局跨库搜索 -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div>
+                <h3 class="text-xs sm:text-sm font-bold text-[#1D1D1F] flex items-center gap-1.5 flex-wrap">
+                    <i class="fa-solid fa-building-columns text-rose-600"></i>
+                    <span>全国银行标准名录 & 支行电话 · 12位联行号查询工作台</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">CNAPS联行号 + 合并预警 + 缓存联动</span>
+                </h3>
+                <p class="text-[11px] text-[#86868B] mt-0.5">点击银行名称复制标准全称并同步填入查询框；点击星标可加入“常用置顶”；检索结果支持一键无符号核验复制与主工作台回填</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- 在线行号库 (hibank.zzz.moe) 顶部导航快捷入口 -->
+                <div class="inline-flex items-center rounded-xl border border-rose-200 bg-rose-50/70 overflow-hidden shadow-2xs" id="hibankEmbedNavGroup">
+                    <button type="button" id="hibankEmbedToggleBtn" onclick="hibankEmbedTogglePanel()" title="展开/收起内嵌在线行号库 (hibank.zzz.moe)" class="px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100/80 cursor-pointer inline-flex items-center gap-1 transition">
+                        <i class="fa-solid fa-globe"></i>
+                        <span>在线行号库 (hibank)</span>
+                        <i id="hibankEmbedChevronIcon" class="fa-solid fa-chevron-down text-[10px] opacity-75 transition-transform"></i>
+                    </button>
+                    <span class="h-3.5 w-[1px] bg-rose-200"></span>
+                    <button type="button" id="hibankEmbedExternalBtn" onclick="hibankEmbedOpenExternal()" title="在新窗口打开 https://hibank.zzz.moe/" class="px-2 py-1.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100/80 cursor-pointer inline-flex items-center gap-1 transition">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        <span>新窗打开</span>
+                    </button>
+                </div>
+                <!-- 收藏与缓存 JSON 导入导出 -->
+                <div class="flex items-center gap-1">
+                    <button type="button" onclick="exportBankWorkspaceBackup()" title="导出常用收藏与本地查询缓存 JSON" class="crimson-btn px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer inline-flex items-center gap-1">
+                        <i class="fa-solid fa-file-export"></i> 导出备份
+                    </button>
+                    <label title="导入常用收藏与缓存 JSON" class="crimson-btn px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer inline-flex items-center gap-1">
+                        <i class="fa-solid fa-file-import"></i> 导入备份
+                        <input type="file" id="import-bank-backup-file" accept=".json" onchange="importBankWorkspaceBackup(event)" class="hidden">
+                    </label>
+                </div>
+                <div class="relative w-full sm:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-[#86868B] text-xs"></i>
+                    <input type="text" id="alert-bank-city-search" oninput="renderAlertQuickBankList()" placeholder="搜索银行 / 省份 / 城市 / 3位行号..." class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white border border-[#E5E5EA] text-xs text-[#1D1D1F] focus:outline-none focus:border-rose-500">
+                    <button type="button" id="clear-top-search-btn" onclick="clearTopSearchInput()" title="清空搜索" class="hidden absolute right-2.5 top-2 text-[#86868B] hover:text-rose-600 text-xs cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 可折叠内嵌在线行号库面板 (https://hibank.zzz.moe/) -->
+        <div id="hibankEmbedPanel" class="hidden rounded-2xl bg-white border border-[#E5E5EA] shadow-sm overflow-hidden">
+            <div class="px-3 py-2 bg-[#FAFAFC] border-b border-[#E5E5EA] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex items-center gap-1.5 text-[#3A3A3C] flex-wrap">
+                    <span class="inline-flex items-center gap-1 font-bold text-rose-700">
+                        <i class="fa-solid fa-globe"></i> 在线行号库 (hibank.zzz.moe)
+                    </span>
+                    <span class="text-[#86868B]">· 若遇跨域安全策略限制无法在框内显示，请点击右侧“新窗口打开原站”</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="hibankEmbedReloadFrame()" class="crimson-btn px-2 py-0.5 rounded-lg text-[11px] cursor-pointer inline-flex items-center gap-1">
+                        <i class="fa-solid fa-rotate-right text-[10px]"></i> 刷新
+                    </button>
+                    <button type="button" onclick="hibankEmbedOpenExternal()" class="gold-btn px-2.5 py-0.5 rounded-lg text-[11px] cursor-pointer inline-flex items-center gap-1">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> 新窗口打开原站
+                    </button>
+                    <button type="button" onclick="hibankEmbedClosePanel()" class="crimson-btn px-2 py-0.5 rounded-lg text-[11px] cursor-pointer">
+                        收起面板
+                    </button>
+                </div>
+            </div>
+            <div class="relative w-full bg-[#FAFAFC]" style="height: 640px;">
+                <iframe id="hibankEmbedIframe" src="about:blank" title="在线行号库 hibank.zzz.moe" class="w-full h-full border-0 block" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            </div>
+        </div>
+
+        <!-- 七大分类切换按钮（新增：⭐ 常用置顶） -->
+        <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="alert-bank-cat-btn-favorites" onclick="switchAlertBankCategory('favorites')" class="px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition bg-white text-[#1D1D1F] border border-[#E5E5EA] hover:bg-rose-50 inline-flex items-center gap-1">
+                <i class="fa-solid fa-star text-amber-500"></i> 常用置顶 <span id="fav-count-badge" class="text-[10px] px-1.5 rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+            </button>
+            <button type="button" id="alert-bank-cat-btn-state6" onclick="switchAlertBankCategory('state6')" class="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition bg-rose-600 text-white shadow-xs">
+                国有六大行
+            </button>
+            <button type="button" id="alert-bank-cat-btn-jointstock" onclick="switchAlertBankCategory('jointstock')" class="px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition bg-white text-[#1D1D1F] border border-[#E5E5EA] hover:bg-rose-50">
+                全国性股份制银行
+            </button>
+            <button type="button" id="alert-bank-cat-btn-city" onclick="switchAlertBankCategory('city')" class="px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition bg-white text-[#1D1D1F] border border-[#E5E5EA] hover:bg-rose-50">
+                城市商业银行
+            </button>
+            <button type="button" id="alert-bank-cat-btn-rural" onclick="switchAlertBankCategory('rural')" class="px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition bg-white text-[#1D1D1F] border border-[#E5E5EA] hover:bg-rose-50">
+                农村商业银行
+            </button>
+            <button type="button" id="alert-bank-cat-btn-private" onclick="switchAlertBankCategory('private')" class="px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition bg-white text-[#1D1D1F] border border-[#E5E5EA] hover:bg-rose-50">
+                民营银行
+            </button>
+            <button type="button" id="alert-bank-cat-btn-village" onclick="switchAlertBankCategory('village')" class="px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition bg-white text-[#1D1D1F] border border-[#E5E5EA] hover:bg-rose-50">
+                村镇银行
+            </button>
+        </div>
+
+        <!-- 省份选择与状态预警筛选面板（城商行 / 农商行 / 村镇银行） -->
+        <div id="alert-local-province-panel" class="hidden space-y-2 p-2.5 rounded-xl bg-white border border-[#E5E5EA]">
+            <!-- 合并重组与存续状态筛选条（仅农商行与村镇银行显示） -->
+            <div id="alert-status-filter-bar" class="hidden pb-2 border-b border-[#F2F2F7] flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold text-[#3A3A3C] flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved text-rose-600"></i> 存续与合并重组状态筛选：
+                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="status-filter-btn-all" onclick="setAlertStatusFilter('all')" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer transition bg-rose-600 text-white">
+                        全部机构
+                    </button>
+                    <button type="button" id="status-filter-btn-active" onclick="setAlertStatusFilter('active')" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium cursor-pointer transition bg-[#F5F5F7] text-[#1D1D1F] hover:bg-emerald-50">
+                        🟢 仅看正常存续
+                    </button>
+                    <button type="button" id="status-filter-btn-merged" onclick="setAlertStatusFilter('merged')" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium cursor-pointer transition bg-[#F5F5F7] text-[#1D1D1F] hover:bg-rose-50">
+                        ⚠️ 仅看合并/重组预警
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span id="alert-province-step-title" class="text-[11px] font-semibold text-rose-700">请选择省份/直辖市：</span>
+                    <span id="alert-selected-province-label" class="text-[11px] text-[#86868B]">当前：河北</span>
+                </div>
+                <div id="alert-province-buttons-grid" class="flex flex-wrap gap-1 max-h-24 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- 村镇银行专属：第二步选择地级市/区县 -->
+            <div id="alert-village-city-panel" class="hidden pt-2 border-t border-[#F2F2F7] space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold text-rose-700 flex items-center gap-1">
+                        <i class="fa-solid fa-location-dot"></i> 第二步：请选择城市 / 区县：
+                    </span>
+                    <span id="alert-selected-city-label" class="text-[11px] text-[#86868B]">当前：全部城市</span>
+                </div>
+                <div id="alert-city-buttons-grid" class="flex flex-wrap gap-1 max-h-24 overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+
+        <!-- 合并重组机构预警详情横幅（点击带预警机构时动态弹出） -->
+        <div id="bank-merger-alert-banner" class="hidden p-3 rounded-xl bg-rose-50/90 border border-rose-200 text-xs space-y-1.5"></div>
+
+        <!-- 银行快捷列表 / 收藏支行列表 -->
+        <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-[#86868B] flex-wrap gap-1">
+                <span id="alert-bank-list-summary">共 6 家银行</span>
+                <span class="flex items-center gap-2">
+                    <span><i class="fa-regular fa-star text-amber-500"></i> 点击星标可收藏/取消置顶</span>
+                    <span>·</span>
+                    <span>点击行名复制标准全称并同步至下方查询</span>
+                </span>
+            </div>
+            <div id="alert-quick-bank-buttons" class="flex flex-wrap gap-1.5 max-h-60 overflow-y-auto pr-1"></div>
+            <!-- 常用置顶分类专属：已收藏的支行网点快捷卡片区 -->
+            <div id="favorite-branches-panel" class="hidden pt-2 mt-2 border-t border-[#E5E5EA] space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-semibold text-[#3A3A3C]"><i class="fa-solid fa-bookmark text-rose-600 mr-1"></i>已收藏的常用支行网点（含12位联行号与电话）：</span>
+                    <span id="fav-branch-count-label" class="text-[#86868B]">0 条</span>
+                </div>
+                <div id="favorite-branches-list" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+            </div>
+        </div>
+
+        <!-- 支行/分行联系电话 & 12位联行号检索 -->
+        <div class="pt-3 border-t border-[#E5E5EA] space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-1.5 rounded-xl border border-[#E5E5EA]">
+                <span class="text-[11px] font-semibold text-[#3A3A3C] flex items-center gap-1.5">
+                    <i class="fa-solid fa-key text-amber-500"></i> 联网检索配置（与主工作台共用 <span class="text-rose-700 font-bold">OpenRouter Key</span> 与 <span class="text-rose-700 font-bold">Gemini Key</span>，自动缓存每次查询）：
+                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <input type="text" id="bank-local-api-base" placeholder="接口地址(留空自动识别OpenRouter/Gemini)" onchange="saveBankLocalApiKey()" class="w-48 sm:w-56 px-2.5 py-1 rounded-lg bg-[#F5F5F7] border border-[#E5E5EA] text-[11px] text-[#1D1D1F] font-mono focus:outline-none focus:border-rose-500">
+                    <input type="password" id="bank-local-api-key" placeholder="粘贴 OpenRouter(sk-or-...) 或 Gemini Key..." onchange="saveBankLocalApiKey()" class="w-48 sm:w-56 px-2.5 py-1 rounded-lg bg-[#F5F5F7] border border-[#E5E5EA] text-[11px] text-[#1D1D1F] font-mono focus:outline-none focus:border-rose-500">
+                    <button type="button" onclick="saveBankLocalApiKey()" class="crimson-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">保存配置</button>
+                    <button type="button" onclick="clearBranchLocalCache()" title="清空本地自动缓存的联网查询结果" class="crimson-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">
+                        清缓存(<span id="local-cache-count-badge">0</span>)
+                    </button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input type="text" id="branch-query-bank" placeholder="银行名称（如：中国建设银行）" class="px-3 py-1.5 rounded-xl bg-white border border-[#E5E5EA] text-xs text-[#1D1D1F] focus:outline-none focus:border-rose-500">
+                <div class="relative flex items-center" id="regionPickerWrapper">
+                    <input type="text" id="branch-query-city" placeholder="省/市/区县（如：株洲 / 山西朔州平鲁区）" class="w-full pl-3 pr-24 py-1.5 rounded-xl bg-white border border-[#E5E5EA] text-xs text-[#1D1D1F] focus:outline-none focus:border-rose-500">
+                    <button type="button" id="regionPickerToggleBtn" onclick="regionPickerToggle(event)" title="打开省/市/区县/乡镇四级联动选择器" class="absolute right-1.5 px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 transition">
+                        <i class="fa-solid fa-location-dot"></i> 选择地区
+                    </button>
+                    <!-- 四级联动浮层面板 -->
+                    <div id="regionPickerPanel" onclick="event.stopPropagation()" class="hidden absolute left-0 sm:left-auto sm:right-0 lg:left-0 top-full mt-1.5 w-[92vw] sm:w-[460px] bg-white rounded-2xl border border-[#E5E5EA] shadow-xl z-40 p-3 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#F2F2F7]">
+                            <div class="text-xs font-bold text-[#1D1D1F] flex items-center gap-1.5">
+                                <i class="fa-solid fa-map-location-dot text-rose-600"></i>
+                                <span>省 ➔ 市 ➔ 区县 ➔ 乡镇四级联动</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="regionPickerConfirmCurrent()" class="gold-btn px-2 py-0.5 rounded-lg text-[10px] cursor-pointer">确定并关闭</button>
+                                <button type="button" onclick="regionPickerReset()" class="crimson-btn px-2 py-0.5 rounded-lg text-[10px] cursor-pointer">重置</button>
+                                <button type="button" onclick="regionPickerClose()" class="px-1.5 py-0.5 text-[#86868B] hover:text-rose-600 text-xs cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                        </div>
+                        <!-- 面包屑导航栏 -->
+                        <div id="regionPickerBreadcrumb" class="flex flex-wrap items-center gap-1 text-[11px] bg-[#F5F5F7] px-2.5 py-1.5 rounded-xl"></div>
+                        <!-- 快捷搜索过滤 -->
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2 text-[#86868B] text-[11px]"></i>
+                            <input type="text" id="regionPickerFilterInput" oninput="regionPickerRenderList()" placeholder="在当前层级中快速筛选地名..." class="w-full pl-7 pr-3 py-1 rounded-xl bg-[#F5F5F7] border border-[#E5E5EA] text-[11px] text-[#1D1D1F] focus:outline-none focus:border-rose-500">
+                        </div>
+                        <!-- 列表容器 -->
+                        <div id="regionPickerListContainer" class="max-h-52 overflow-y-auto pr-1 grid grid-cols-3 sm:grid-cols-4 gap-1.5"></div>
+                        <!-- 第四级提示与手动补充栏 -->
+                        <div id="regionPickerFooterBar" class="pt-1.5 border-t border-[#F2F2F7] text-[10px] text-[#86868B] flex items-center justify-between gap-2"></div>
+                    </div>
+                </div>
+                <input type="text" id="branch-query-keyword" placeholder="支行关键词或联行号（如：营业部）" class="px-3 py-1.5 rounded-xl bg-white border border-[#E5E5EA] text-xs text-[#1D1D1F] focus:outline-none focus:border-rose-500">
+                <div class="flex gap-1.5">
+                    <button type="button" id="btn-search-branch" onclick="searchBankBranchCodes(false)" class="gold-btn flex-1 py-1.5 px-3 rounded-xl text-xs cursor-pointer flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-magnifying-glass-dollar"></i> 查电话与联行号
+                    </button>
+                    <button type="button" onclick="clearBankBranchSearch()" class="crimson-btn px-3 py-1.5 rounded-xl text-xs cursor-pointer">
+                        清空
+                    </button>
+                </div>
+            </div>
+            <div id="branch-search-results" class="p-3 rounded-xl bg-white border border-[#E5E5EA] text-xs text-[#6E6E73]">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span>💡 示例：输入银行 <strong class="text-[#1D1D1F]">中国建设银行</strong> + 地区 <strong class="text-[#1D1D1F]">株洲</strong>，点击“查电话与联行号”即可同屏检索支行全称、<strong class="text-rose-700">12位联行号（CNAPS）</strong>、联系电话与地址，并支持无符号核验复制与主工作台回填。</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        // =========================================================================
+        // 1. 3位总行行号映射表（CNAPS 前3位总行代码）
+        // =========================================================================
+        const BANK_HEAD_CODES = {
+            '中国工商银行': '102',
+            '中国农业银行': '103',
+            '中国银行': '104',
+            '中国建设银行': '105',
+            '交通银行': '301',
+            '中国邮政储蓄银行': '403',
+            '中信银行': '302',
+            '中国光大银行': '303',
+            '华夏银行': '304',
+            '中国民生银行': '305',
+            '广发银行': '306',
+            '平安银行': '307',
+            '招商银行': '308',
+            '兴业银行': '309',
+            '上海浦东发展银行': '310',
+            '恒丰银行': '315',
+            '浙商银行': '316',
+            '渤海银行': '318',
+            '城市商业银行': '313',
+            '农村商业银行': '314',
+            '农村信用社': '402',
+            '村镇银行': '320',
+            '民营银行': '323'
+        };
+
+        function inferHeadCode(bankName) {
+            const name = String(bankName || '');
+            for (const [k, code] of Object.entries(BANK_HEAD_CODES)) {
+                if (name.includes(k)) return code;
+            }
+            if (name.includes('村镇银行')) return '320';
+            if (name.includes('农村商业银行') || name.includes('农商银行')) return '314';
+            if (name.includes('农村信用')) return '402';
+            if (name.includes('银行')) return '313';
+            return '---';
+        }
+
+        // =========================================================================
+        // 2. 合并重组与存续状态预警数据库（真实监管批复案例库）
+        // status: 'merged' (已并入主发起行/注销法人) | 'restructuring' (筹建合并/省级农商联合银行改制)
+        // =========================================================================
+        const BANK_MERGER_STATUS_DB = {
+            '吉林大安惠民村镇银行': {
+                status: 'merged',
+                badge: '已并入',
+                successor: '吉林九台农村商业银行股份有限公司（大安支行）',
+                newHeadCode: '314',
+                newCnapsHint: '314253300018',
+                phone: '0431-96888 / 0436-5238999',
+                note: '已获金融监管批复吸收合并，原法人机构注销并改制为九台农商银行旗下支行，老卡/老存折核验请同步核对九台农商行行名。'
+            },
+            '邯郸邯山齐鲁村镇银行': {
+                status: 'merged',
+                badge: '已并入',
+                successor: '齐鲁银行股份有限公司（邯郸分行/邯山支行）',
+                newHeadCode: '313',
+                newCnapsHint: '313127000015',
+                phone: '400-60-96588 / 0310-3118888',
+                note: '已由主发起行齐鲁银行吸收合并并改制为齐鲁银行分支机构，请使用齐鲁银行313行号及对应分支行全称办理清算核验。'
+            },
+            '辽宁辽阳辽东村镇银行': {
+                status: 'merged',
+                badge: '已并入',
+                successor: '辽阳农村商业银行股份有限公司',
+                newHeadCode: '314',
+                newCnapsHint: '314231000019',
+                phone: '0419-96888',
+                note: '已由辽阳农商银行吸收合并，原村镇银行牌照已注销，业务由辽阳农商银行承接。'
+            },
+            '重庆璧山工银村镇银行': {
+                status: 'merged',
+                badge: '已并入',
+                successor: '中国工商银行股份有限公司重庆璧山支行',
+                newHeadCode: '102',
+                newCnapsHint: '102653023015',
+                phone: '95588 / 023-41422318',
+                note: '已由主发起行中国工商银行收购并改制为工商银行璧山支行，请按102工商银行标准体系核验。'
+            },
+            '北京密云汇丰村镇银行': {
+                status: 'merged',
+                badge: '已并入',
+                successor: '汇丰银行（中国）有限公司北京密云支行',
+                newHeadCode: '501',
+                newCnapsHint: '501100000014',
+                phone: '400-820-8878',
+                note: '已由汇丰中国吸收合并改制为分支机构。'
+            },
+            '东莞大朗东盈村镇银行': {
+                status: 'merged',
+                badge: '已并入',
+                successor: '东莞农村商业银行股份有限公司大朗支行',
+                newHeadCode: '314',
+                newCnapsHint: '314602000011',
+                phone: '0769-961122',
+                note: '已由主发起行东莞农商银行吸收合并，网点并入东莞农商行体系。'
+            },
+            '广东东莞大朗东盈村镇银行': {
+                status: 'merged',
+                badge: '已并入',
+                successor: '东莞农村商业银行股份有限公司大朗支行',
+                newHeadCode: '314',
+                newCnapsHint: '314602000011',
+                phone: '0769-961122',
+                note: '已由主发起行东莞农商银行吸收合并，网点并入东莞农商行体系。'
+            },
+            '广东惠东惠民村镇银行': {
+                status: 'merged',
+                badge: '已并入',
+                successor: '东莞农村商业银行股份有限公司惠东支行',
+                newHeadCode: '314',
+                newCnapsHint: '314602000011',
+                phone: '0769-961122',
+                note: '已获批由东莞农商银行吸收合并改制为支行。'
+            },
+            '浙江温岭联合村镇银行': {
+                status: 'merged',
+                badge: '已并入',
+                successor: '杭州联合农村商业银行股份有限公司温岭支行',
+                newHeadCode: '314',
+                newCnapsHint: '314331000013',
+                phone: '0571-96596',
+                note: '已由杭州联合农商银行吸收合并改制为异地支行。'
+            },
+            '浙江海宁德商村镇银行': {
+                status: 'merged',
+                badge: '已并入',
+                successor: '浙江德清农村商业银行股份有限公司海宁支行',
+                newHeadCode: '314',
+                newCnapsHint: '314336200016',
+                phone: '0571-96596',
+                note: '已获批由主发起行德清农商银行吸收合并改制为分支机构。'
+            },
+            '河北怀来利丰村镇银行': {
+                status: 'restructuring',
+                badge: '筹建合并',
+                successor: '张家口银行 / 利丰系村镇银行改革重组序列',
+                newHeadCode: '313',
+                newCnapsHint: '313138000019',
+                phone: '0313-6239666 / 96368',
+                note: '纳入河北省中小银行改革化险与村镇银行合并重组序列，核验时建议同步确认最新网点挂牌名称。'
+            },
+            '河北满城利丰村镇银行': {
+                status: 'restructuring',
+                badge: '筹建合并',
+                successor: '张家口银行 / 利丰系村镇银行改革重组序列',
+                newHeadCode: '313',
+                newCnapsHint: '313138000019',
+                phone: '0312-7195888 / 96368',
+                note: '纳入河北省利丰系村镇银行合并重组推进序列，办理大额清算前建议电话复核最新行名。'
+            },
+            '辽宁省农村信用社': {
+                status: 'restructuring',
+                badge: '筹建合并',
+                successor: '辽宁农村商业银行股份有限公司',
+                newHeadCode: '314',
+                newCnapsHint: '314221000015',
+                phone: '024-96888',
+                note: '辽宁省农信系统已合并组建省级统一法人“辽宁农村商业银行”，原省联社及部分市县农信社已逐步更名整合。'
+            },
+            '吉林省农村信用社': {
+                status: 'restructuring',
+                badge: '筹建合并',
+                successor: '吉林农村商业银行（筹建合并推进中）',
+                newHeadCode: '314',
+                newCnapsHint: '314241000017',
+                phone: '0431-96888',
+                note: '吉林省农信系统正在推进省级农商银行组建与部分市县行社合并重组，核验时请注意区分原农信社与新农商行名称。'
+            },
+            '四川省农村信用社': {
+                status: 'restructuring',
+                badge: '筹建合并',
+                successor: '四川农村商业联合银行股份有限公司',
+                newHeadCode: '314',
+                newCnapsHint: '314651000019',
+                phone: '028-96633',
+                note: '四川省农村信用社联合社已改制组建为四川农村商业联合银行，基层市县农商行保持独立法人。'
+            },
+            '河南省农村信用社': {
+                status: 'restructuring',
+                badge: '筹建合并',
+                successor: '河南农村商业银行（统一法人改革推进中）',
+                newHeadCode: '314',
+                newCnapsHint: '314491000012',
+                phone: '0371-96288',
+                note: '河南农信系统由联合银行向统一法人河南农商银行推进合并组建，部分县级行社名称存在整合变更。'
+            },
+            '山西省农村信用社': {
+                status: 'restructuring',
+                badge: '筹建合并',
+                successor: '山西农村商业联合银行股份有限公司',
+                newHeadCode: '314',
+                newCnapsHint: '314161000014',
+                phone: '0351-96518',
+                note: '山西省农信社已正式改制为山西农村商业联合银行，业务系统平稳过渡。'
+            }
+        };
+
+        // =========================================================================
+        // 3. 全国银行标准名录分类数据库
+        // =========================================================================
+        const BANK_CATEGORIES = {
+            state6: [
+                '中国工商银行',
+                '中国农业银行',
+                '中国银行',
+                '中国建设银行',
+                '交通银行',
+                '中国邮政储蓄银行'
+            ],
+            jointstock: [
+                '招商银行',
+                '中信银行',
+                '中国光大银行',
+                '华夏银行',
+                '中国民生银行',
+                '兴业银行',
+                '上海浦东发展银行',
+                '平安银行',
+                '广发银行',
+                '浙商银行',
+                '渤海银行',
+                '恒丰银行'
+            ],
+            private: [
+                '深圳前海微众银行',
+                '浙江网商银行',
+                '天津金城银行',
+                '上海华瑞银行',
+                '温州民商银行',
+                '湖南三湘银行',
+                '重庆富民银行',
+                '四川新网银行',
+                '福建华通银行',
+                '武汉众邦银行',
+                '江苏苏商银行',
+                '威海蓝海银行',
+                '吉林亿联银行',
+                '北京中关村银行',
+                '梅州客商银行',
+                '安徽新安银行',
+                '辽宁振兴银行',
+                '江西裕民银行',
+                '无锡锡商银行'
+            ]
+        };
+
+        const PROVINCE_CITY_BANKS = {
+            '北京': ['北京银行'],
+            '天津': ['天津银行'],
+            '河北': ['河北银行', '张家口银行', '唐山银行', '沧州银行', '邯郸银行', '邢台银行', '承德银行', '保定银行', '廊坊银行', '衡水银行', '秦皇岛银行'],
+            '山西': ['山西银行', '晋商银行'],
+            '内蒙古': ['内蒙古银行', '蒙商银行', '鄂尔多斯银行'],
+            '辽宁': ['盛京银行', '大连银行', '锦州银行', '鞍山银行', '抚顺银行', '本溪银行', '丹东银行', '营口银行', '阜新银行', '辽阳银行', '盘锦银行', '铁岭银行', '朝阳银行', '葫芦岛银行'],
+            '吉林': ['吉林银行'],
+            '黑龙江': ['哈尔滨银行', '龙江银行'],
+            '上海': ['上海银行'],
+            '江苏': ['江苏银行', '南京银行', '苏州银行'],
+            '浙江': ['宁波银行', '杭州银行', '温州银行', '台州银行', '浙江民泰商业银行', '浙江泰隆商业银行', '浙江稠州商业银行', '绍兴银行', '湖州银行', '嘉兴银行', '金华银行'],
+            '安徽': ['徽商银行'],
+            '福建': ['福建海峡银行', '厦门银行', '厦门国际银行', '泉州银行'],
+            '江西': ['江西银行', '九江银行', '赣州银行', '上饶银行'],
+            '山东': ['齐鲁银行', '青岛银行', '威海市商业银行', '日照银行', '临商银行', '莱商银行', '德州银行', '东营银行', '济宁银行', '泰安银行', '枣庄银行', '潍坊银行', '烟台银行'],
+            '河南': ['中原银行', '郑州银行'],
+            '湖北': ['汉口银行', '湖北银行'],
+            '湖南': ['长沙银行', '湖南银行'],
+            '广东': ['广州银行', '东莞银行', '珠海华润银行', '广东华兴银行', '广东南粤银行'],
+            '广西': ['广西北部湾银行', '桂林银行', '柳州银行'],
+            '海南': ['海南银行'],
+            '重庆': ['重庆银行', '重庆三峡银行'],
+            '四川': ['成都银行', '四川天府银行', '绵阳市商业银行', '泸州银行', '宜宾市商业银行', '乐山市商业银行', '达州银行', '攀枝花市商业银行', '自贡银行', '长城华西银行', '遂宁银行', '雅安市商业银行', '凉山州商业银行'],
+            '贵州': ['贵阳银行', '贵州银行'],
+            '云南': ['富滇银行', '云南红塔银行', '曲靖市商业银行'],
+            '西藏': ['西藏银行'],
+            '陕西': ['西安银行', '长安银行'],
+            '甘肃': ['兰州银行', '甘肃银行'],
+            '青海': ['青海银行'],
+            '宁夏': ['宁夏银行', '石嘴山银行'],
+            '新疆': ['乌鲁木齐银行', '昆仑银行', '哈密市商业银行', '库尔勒银行'],
+            '香港': ['汇丰银行(香港)', '渣打银行(香港)', '中银香港', '恒生银行', '东亚银行'],
+            '澳门': ['大西洋银行', '澳门国际银行', '中国银行澳门分行', '澳门商业银行'],
+            '台湾': ['台湾银行', '国泰世华银行', '中国信托商业银行', '玉山商业银行', '第一商业银行']
+        };
+
+        const PROVINCE_RURAL_BANKS = {
+            '北京': ['北京农商银行'],
+            '天津': ['天津农商银行', '天津滨海农商银行'],
+            '河北': ['河北省农村信用社', '石家庄汇融农村合作银行', '唐山农商银行', '邯郸农商银行', '邢台农商银行', '保定农商银行', '张家口农商银行', '承德农商银行', '沧州农商银行', '廊坊农商银行', '衡水农商银行', '秦皇岛农商银行'],
+            '山西': ['山西省农村信用社', '太原农商银行', '大同农商银行', '长治农商银行', '晋城农商银行', '运城农商银行'],
+            '内蒙古': ['内蒙古农村信用社', '呼和浩特金谷农商银行', '包头农商银行', '鄂尔多斯农商银行'],
+            '辽宁': ['辽宁省农村信用社', '辽宁农村商业银行', '沈阳农商银行', '大连农商银行', '辽阳农村商业银行', '鞍山农商银行', '丹东农商银行'],
+            '吉林': ['吉林省农村信用社', '长春农商银行', '九台农商银行', '吉林环城农商银行', '延边农商银行'],
+            '黑龙江': ['黑龙江省农村信用社', '哈尔滨农商银行', '大庆农商银行', '齐齐哈尔农商银行'],
+            '上海': ['上海农商银行'],
+            '江苏': ['江苏省农村信用社', '江南农商银行', '紫金农商银行', '常熟农商银行', '无锡农商银行', '江阴农商银行', '张家港农商银行', '昆山农商银行', '吴江农商银行', '太仓农商银行', '海安农商银行', '如皋农商银行'],
+            '浙江': ['浙江省农村信用社', '杭州联合农村商业银行', '萧山农商银行', '余杭农商银行', '鄞州银行', '慈溪农商银行', '余姚农商银行', '温州鹿城农商银行', '瑞安农商银行', '乐清农商银行', '义乌农商银行', '绍兴恒信农商银行', '嘉兴禾城农商银行'],
+            '安徽': ['安徽省农村信用社', '合肥科技农商银行', '芜湖扬子农商银行', '马鞍山农商银行', '安庆农商银行', '阜阳颍东农商银行'],
+            '福建': ['福建省农村信用社', '福州农商银行', '厦门农商银行', '泉州农商银行', '晋江农商银行', '漳州农商银行'],
+            '江西': ['江西省农村信用社', '南昌农商银行', '赣州农商银行', '九江农商银行', '上饶农商银行', '宜春农商银行'],
+            '山东': ['山东省农村信用社', '济南农商银行', '青岛农商银行', '潍坊农商银行', '临沂兰山农商银行', '烟台农商银行', '济宁农商银行', '淄博淄川农商银行', '威海农商银行'],
+            '河南': ['河南省农村信用社', '郑州农商银行', '洛阳农商银行', '南阳村镇农商银行', '新乡农商银行', '许昌农商银行'],
+            '湖北': ['湖北省农村信用社', '武汉农商银行', '宜昌三峡农商银行', '襄阳农商银行', '荆州农商银行', '黄冈农商银行'],
+            '湖南': ['湖南省农村信用社', '长沙农商银行', '星沙农商银行', '浏阳农商银行', '株洲农商银行', '湘潭农商银行', '衡阳农商银行', '常德农商银行'],
+            '广东': ['广东省农村信用社', '广州农商银行', '深圳农商银行', '东莞农商银行', '顺德农商银行', '南海农商银行', '佛山农商银行', '珠海农商银行', '中山农商银行', '江门农商银行', '惠州农商银行'],
+            '广西': ['广西农村信用社', '南宁市区农村信用合作联社', '柳州市区农村信用合作联社', '桂林国民村镇农商银行'],
+            '海南': ['海南省农村信用社', '海口农商银行', '三亚农商银行'],
+            '重庆': ['重庆农商银行'],
+            '四川': ['四川省农村信用社', '四川农村商业联合银行', '成都农商银行', '绵阳农商银行', '泸州农商银行', '德阳农商银行', '宜宾农商银行', '南充农商银行'],
+            '贵州': ['贵州省农村信用社', '贵阳农商银行', '遵义农商银行', '毕节农商银行'],
+            '云南': ['云南省农村信用社', '昆明官渡农村合作银行', '曲靖惠民农商银行', '大理市农村商业银行'],
+            '西藏': ['西藏自治区农村信用社'],
+            '陕西': ['陕西省农村信用社', '秦农银行', '咸阳秦都农商银行', '宝鸡渭滨农商银行', '榆林农商银行'],
+            '甘肃': ['甘肃省农村信用社', '兰州农商银行', '天水秦州农商银行', '酒泉农商银行'],
+            '青海': ['青海省农村信用社', '西宁农商银行'],
+            '宁夏': ['黄河农村商业银行', '石嘴山农商银行', '吴忠农商银行'],
+            '新疆': ['新疆维吾尔自治区农村信用社', '新疆天山农商银行', '乌鲁木齐农商银行', '库尔勒农商银行', '伊犁农商银行']
+        };
+
+        const PROVINCE_CITY_VILLAGE_BANKS = {
+            '河北': {
+                '石家庄': ['河北正定恒升村镇银行', '河北鹿泉恒升村镇银行', '河北藁城恒升村镇银行', '河北栾城恒升村镇银行', '河北晋州恒升村镇银行', '河北新乐新华村镇银行', '河北平山冀银村镇银行', '河北赵县恒升村镇银行', '河北无极恒升村镇银行', '河北元氏信融村镇银行'],
+                '保定': ['河北满城利丰村镇银行', '河北清苑利丰村镇银行', '河北徐水利丰村镇银行', '河北高碑店利丰村镇银行', '河北涿州利丰村镇银行', '河北定州利丰村镇银行', '河北安国利丰村镇银行', '河北高阳利丰村镇银行', '河北蠡县利丰村镇银行', '河北易县利丰村镇银行', '河北曲阳利丰村镇银行', '河北涞水利丰村镇银行', '河北阜平利丰村镇银行'],
+                '张家口': ['河北怀来利丰村镇银行', '河北宣化利丰村镇银行', '河北蔚县利丰村镇银行', '河北涿鹿利丰村镇银行', '河北张北利丰村镇银行', '河北阳原利丰村镇银行', '河北万全利丰村镇银行', '河北崇礼利丰村镇银行'],
+                '唐山': ['河北迁安襄隆村镇银行', '河北遵化农商村镇银行', '河北玉田农商村镇银行', '河北丰润农商村镇银行', '河北滦南农商村镇银行', '河北乐亭农商村镇银行', '河北迁西农商村镇银行'],
+                '邯郸': ['邯郸邯山齐鲁村镇银行', '河北武安村镇银行', '河北永年融兴村镇银行', '河北磁县融兴村镇银行', '河北涉县融兴村镇银行', '河北大名融兴村镇银行', '河北魏县融兴村镇银行', '河北成安融兴村镇银行'],
+                '沧州': ['河北任丘村镇银行', '河北黄骅津汇村镇银行', '河北河间农商村镇银行', '河北泊头农商村镇银行', '河北肃宁农商村镇银行', '河北献县农商村镇银行', '河北青县农商村镇银行', '河北东光农商村镇银行'],
+                '廊坊': ['河北三河蒙银村镇银行', '河北霸州农商村镇银行', '河北固安农商村镇银行', '河北永清农商村镇银行', '河北香河益民村镇银行', '河北大城农商村镇银行', '河北文安农商村镇银行'],
+                '邢台': ['河北沙河襄通村镇银行', '河北宁晋农商村镇银行', '河北清河农商村镇银行', '河北威县农商村镇银行', '河北南宫农商村镇银行', '河北隆尧农商村镇银行'],
+                '衡水': ['河北冀州丰源村镇银行', '河北深州丰源村镇银行', '河北枣强丰源村镇银行', '河北安平丰源村镇银行', '河北故城丰源村镇银行', '河北景县丰源村镇银行'],
+                '秦皇岛': ['河北昌黎家银村镇银行', '河北抚宁家银村镇银行', '河北卢龙家银村镇银行', '河北青龙家银村镇银行'],
+                '承德': ['河北平泉家银村镇银行', '河北滦平家银村镇银行', '河北丰宁家银村镇银行', '河北围场家银村镇银行', '河北隆化家银村镇银行']
+            },
+            '吉林': {
+                '长春': ['长春绿园融兴村镇银行', '长春双阳吉银村镇银行', '长春南关惠民村镇银行', '长春经开融丰村镇银行', '长春净月榆银村镇银行', '吉林榆树融兴村镇银行', '吉林农安北银村镇银行', '吉林德惠长银村镇银行'],
+                '吉林市': ['吉林丰满惠民村镇银行', '吉林船营惠民村镇银行', '吉林昌邑吉银村镇银行', '吉林龙潭华兴村镇银行', '吉林磐石吉银村镇银行', '吉林桦甸吉银村镇银行', '吉林舒兰吉银村镇银行', '吉林永吉吉银村镇银行', '吉林蛟河吉银村镇银行'],
+                '四平': ['吉林公主岭华兴村镇银行', '吉林梨树亿联村镇银行', '吉林伊通榆银村镇银行', '吉林双辽吉银村镇银行'],
+                '白城': ['吉林大安惠民村镇银行', '吉林洮南惠民村镇银行', '吉林通榆惠民村镇银行', '吉林镇赉惠民村镇银行'],
+                '松原': ['吉林前郭阳光村镇银行', '吉林扶余惠民村镇银行', '吉林乾安惠民村镇银行', '吉林长岭龙银村镇银行'],
+                '延边': ['吉林延吉和润村镇银行', '吉林敦化江南村镇银行', '吉林珲春吉银村镇银行', '吉林汪清吉银村镇银行', '吉林安图吉银村镇银行', '吉林龙井吉银村镇银行'],
+                '通化': ['吉林梅河口民生村镇银行', '吉林集安吉银村镇银行', '吉林辉南吉银村镇银行', '吉林柳河吉银村镇银行'],
+                '白山': ['吉林抚松吉银村镇银行', '吉林靖宇吉银村镇银行', '吉林临江吉银村镇银行'],
+                '辽源': ['吉林东丰吉银村镇银行', '吉林东辽吉银村镇银行']
+            },
+            '辽宁': {
+                '沈阳': ['辽宁沈阳于洪永安村镇银行', '辽宁新民中银富登村镇银行', '辽宁辽中中银富登村镇银行', '辽宁法库中银富登村镇银行'],
+                '大连': ['大连甘井子浦发村镇银行', '大连金州联丰村镇银行', '大连瓦房店中银富登村镇银行', '大连庄河汇通村镇银行'],
+                '辽阳': ['辽宁辽阳辽东村镇银行', '辽宁灯塔中银富登村镇银行'],
+                '鞍山': ['辽宁海城中银富登村镇银行', '辽宁台安中银富登村镇银行', '辽宁岫岩中银富登村镇银行'],
+                '锦州': ['辽宁凌海中银富登村镇银行', '辽宁北镇中银富登村镇银行', '辽宁黑山中银富登村镇银行']
+            },
+            '北京': {
+                '密云区': ['北京密云汇丰村镇银行'],
+                '大兴区': ['北京大兴九银村镇银行'],
+                '通州区': ['北京通州中银富登村镇银行'],
+                '顺义区': ['北京顺义银座村镇银行'],
+                '昌平区': ['北京昌平兆丰村镇银行'],
+                '房山区': ['北京房山沪农商村镇银行'],
+                '怀柔区': ['北京怀柔融兴村镇银行'],
+                '平谷区': ['北京平谷新华村镇银行'],
+                '延庆区': ['北京延庆村镇银行'],
+                '门头沟区': ['北京门头沟珠江村镇银行']
+            },
+            '天津': {
+                '津南区': ['天津津南村镇银行'],
+                '西青区': ['天津西青中银富登村镇银行'],
+                '北辰区': ['天津北辰村镇银行'],
+                '武清区': ['天津武清村镇银行'],
+                '宝坻区': ['天津宝坻浦发村镇银行'],
+                '静海区': ['天津静海新华村镇银行'],
+                '宁河区': ['天津宁河村镇银行'],
+                '蓟州区': ['天津蓟州村镇银行'],
+                '滨海新区': ['天津滨海江淮村镇银行']
+            },
+            '上海': {
+                '浦东新区': ['上海浦东江南村镇银行'],
+                '嘉定区': ['上海嘉定民生村镇银行'],
+                '松江区': ['上海松江民生村镇银行'],
+                '青浦区': ['上海青浦中银富登村镇银行'],
+                '奉贤区': ['上海奉贤浦发村镇银行'],
+                '金山区': ['上海金山惠民村镇银行'],
+                '宝山区': ['上海宝山富民村镇银行'],
+                '闵行区': ['上海闵行上银村镇银行'],
+                '崇明区': ['上海崇明长江村镇银行']
+            },
+            '广东': {
+                '深圳': ['深圳福田银座村镇银行', '深圳龙岗鼎业村镇银行', '深圳宝安桂银村镇银行', '深圳南山宝生村镇银行', '深圳坪山珠江村镇银行', '深圳光明沪农商村镇银行'],
+                '广州': ['广州番禺新华村镇银行', '广州花都稠州村镇银行', '广州增城长江村镇银行', '广州从化柳银村镇银行', '广州南沙珠江村镇银行'],
+                '中山': ['广东中山小榄村镇银行', '广东中山古镇南粤村镇银行', '广东中山东凤珠江村镇银行'],
+                '佛山': ['广东南海新华村镇银行', '广东顺德珠江村镇银行', '广东高明顺银村镇银行', '广东三水珠江村镇银行'],
+                '东莞': ['广东东莞大朗东盈村镇银行', '广东东莞厚街华兴村镇银行', '广东东莞常平新华村镇银行'],
+                '惠州': ['广东惠东惠民村镇银行', '广东博罗农商村镇银行', '广东龙门农商村镇银行'],
+                '江门': ['广东恩平汇丰村镇银行', '广东鹤山珠江村镇银行', '广东开平农商村镇银行', '广东台山农商村镇银行'],
+                '湛江': ['广东廉江农商村镇银行', '广东雷州农商村镇银行', '广东吴川农商村镇银行'],
+                '梅州': ['广东梅县客家村镇银行', '广东五华惠民村镇银行', '广东兴宁珠江村镇银行']
+            },
+            '江苏': {
+                '苏州': ['江苏昆山鹿城村镇银行', '江苏常熟中银富登村镇银行', '江苏太仓民生村镇银行', '江苏张家港渝农商村镇银行', '江苏吴江中银富登村镇银行'],
+                '南京': ['江苏江宁上银村镇银行', '江苏六合紫金村镇银行', '江苏溧水紫金村镇银行', '江苏高淳紫金村镇银行'],
+                '无锡': ['江苏宜兴阳羡村镇银行', '江苏江阴浦发村镇银行', '江苏锡山阿农商村镇银行'],
+                '南通': ['江苏海门中银富登村镇银行', '江苏启东珠江村镇银行', '江苏如东融兴村镇银行', '江苏通州华商村镇银行'],
+                '常州': ['江苏武进中银富登村镇银行', '江苏溧阳浦发村镇银行', '江苏金坛兴福村镇银行'],
+                '徐州': ['江苏邳州陇海村镇银行', '江苏沛县汉源村镇银行', '江苏睢宁中银富登村镇银行', '江苏新沂汉源村镇银行'],
+                '盐城': ['江苏大丰中银富登村镇银行', '江苏东台稠州村镇银行', '江苏建湖中银富登村镇银行', '江苏射阳太商村镇银行'],
+                '扬州': ['江苏高邮兴福村镇银行', '江苏宝应锦银村镇银行', '江苏仪征包商村镇银行']
+            },
+            '浙江': {
+                '杭州': ['浙江萧山湖商村镇银行', '浙江余杭德商村镇银行', '浙江富阳恒通村镇银行', '浙江临安中信村镇银行', '浙江桐庐恒丰村镇银行', '浙江建德湖商村镇银行'],
+                '宁波': ['浙江慈溪民生村镇银行', '浙江余姚通济村镇银行', '浙江宁海西店农商村镇银行', '浙江象山国民村镇银行', '浙江奉化罗蒙村镇银行'],
+                '温州': ['浙江瑞安湖商村镇银行', '浙江乐清联合村镇银行', '浙江永嘉恒升村镇银行', '浙江苍南建信村镇银行', '浙江平阳浦发村镇银行'],
+                '湖州': ['浙江长兴联合村镇银行', '浙江德清湖商村镇银行', '浙江安吉交银村镇银行'],
+                '嘉兴': ['浙江海宁德商村镇银行', '浙江桐乡民泰村镇银行', '浙江平湖工银村镇银行', '浙江嘉善联合村镇银行'],
+                '绍兴': ['浙江诸暨联合村镇银行', '浙江上虞富民村镇银行', '浙江嵊州瑞丰村镇银行', '浙江新昌浦发村镇银行'],
+                '金华': ['浙江义乌联合村镇银行', '浙江东阳富民村镇银行', '浙江永康农银村镇银行', '浙江兰溪越商村镇银行'],
+                '台州': ['浙江温岭联合村镇银行', '浙江临海湖商村镇银行', '浙江玉环永兴村镇银行', '浙江天台民生村镇银行']
+            },
+            '山东': {
+                '济南': ['山东章丘齐鲁村镇银行', '山东平阴蓝海村镇银行', '山东济阳北海村镇银行', '山东商河汇金村镇银行'],
+                '青岛': ['青岛即墨京都村镇银行', '青岛胶州中银富登村镇银行', '青岛平度惠民村镇银行', '青岛莱西元泰村镇银行', '青岛黄岛舜丰村镇银行'],
+                '烟台': ['山东龙口中银富登村镇银行', '山东莱州中银富登村镇银行', '山东招远中银富登村镇银行', '山东蓬莱民生村镇银行', '山东海阳中银富登村镇银行'],
+                '潍坊': ['山东寿光张农商村镇银行', '山东诸城中银富登村镇银行', '山东青州中银富登村镇银行', '山东高密惠民村镇银行', '山东昌邑中银富登村镇银行'],
+                '临沂': ['山东沂水齐丰村镇银行', '山东兰陵村镇银行', '山东郯城中银富登村镇银行', '山东费县梁邹村镇银行', '山东平邑泰商村镇银行'],
+                '济宁': ['山东邹城建信村镇银行', '山东兖州中银富登村镇银行', '山东曲阜中银富登村镇银行', '山东梁山中银富登村镇银行'],
+                '淄博': ['山东桓台泰隆村镇银行', '山东临淄农商村镇银行', '山东沂源博商村镇银行']
+            },
+            '河南': {
+                '郑州': ['河南新郑郑银村镇银行', '河南巩义浦发村镇银行', '河南登封中银富登村镇银行', '河南荥阳利丰村镇银行', '河南中牟郑银村镇银行'],
+                '洛阳': ['河南偃师融兴村镇银行', '河南伊川农商村镇银行', '河南孟津民丰村镇银行', '河南新安融兴村镇银行', '河南栾川民丰村镇银行'],
+                '南阳': ['河南邓州中银富登村镇银行', '河南镇平中银富登村镇银行', '河南唐河中银富登村镇银行', '河南西峡中银富登村镇银行'],
+                '新乡': ['河南辉县珠江村镇银行', '河南长垣民生村镇银行', '河南卫辉富民村镇银行', '河南原阳中原村镇银行'],
+                '周口': ['河南项城中银富登村镇银行', '河南鹿邑中银富登村镇银行', '河南太康中银富登村镇银行', '河南淮阳中银富登村镇银行'],
+                '商丘': ['河南永城中银富登村镇银行', '河南夏邑中银富登村镇银行', '河南虞城中银富登村镇银行', '河南民权中银富登村镇银行']
+            },
+            '湖北': {
+                '武汉': ['湖北江夏民生村镇银行', '湖北黄陂长江村镇银行', '湖北新洲长江村镇银行', '湖北蔡甸长江村镇银行'],
+                '荆州': ['湖北仙桃北农商村镇银行', '湖北监利中银富登村镇银行', '湖北公安中银富登村镇银行', '湖北松滋中银富登村镇银行', '湖北洪湖中银富登村镇银行'],
+                '宜昌': ['湖北宜都民生村镇银行', '湖北枝江汉口银行村镇银行', '湖北当阳中银富登村镇银行', '湖北长阳兴福村镇银行'],
+                '襄阳': ['湖北枣阳中银富登村镇银行', '湖北老河口中银富登村镇银行', '湖北谷城中银富登村镇银行', '湖北南漳中银富登村镇银行'],
+                '黄冈': ['湖北麻城中银富登村镇银行', '湖北武穴中银富登村镇银行', '湖北浠水中银富登村镇银行', '湖北黄梅中银富登村镇银行']
+            },
+            '湖南': {
+                '长沙': ['湖南浏阳沪农商村镇银行', '湖南宁乡沪农商村镇银行', '湖南望城沪农商村镇银行', '湖南长沙湘江新区发展村镇银行'],
+                '株洲': ['湖南醴陵沪农商村镇银行', '湖南攸县沪农商村镇银行', '湖南茶陵浦发村镇银行', '湖南炎陵浦发村镇银行'],
+                '湘潭': ['湖南湘潭天易农商村镇银行', '湖南湘乡东山村镇银行', '湖南韶山光大村镇银行'],
+                '衡阳': ['湖南衡阳衡州农商村镇银行', '湖南耒阳农商村镇银行', '湖南常宁珠江村镇银行', '湖南衡南浦发村镇银行'],
+                '岳阳': ['湖南岳阳湘江村镇银行', '湖南汨罗农商村镇银行', '湖南湘阴农商村镇银行', '湖南平江农商村镇银行'],
+                '常德': ['湖南澧县沪农商村镇银行', '湖南桃源九银村镇银行', '湖南汉寿农商村镇银行', '湖南石门农商村镇银行']
+            },
+            '四川': {
+                '成都': ['四川郫都国民村镇银行', '四川双流诚民村镇银行', '四川温江兴福村镇银行', '四川新都桂银村镇银行', '四川彭州民生村镇银行', '四川简阳中银富登村镇银行', '四川都江堰金都村镇银行', '四川金堂汇金村镇银行'],
+                '绵阳': ['四川江油华夏村镇银行', '四川三台农商村镇银行', '四川安州中银富登村镇银行', '四川梓潼农商村镇银行'],
+                '南充': ['四川阆中中银富登村镇银行', '四川南部中银富登村镇银行', '四川仪陇惠民村镇银行', '四川营山中银富登村镇银行'],
+                '宜宾': ['四川翠屏农商村镇银行', '四川南溪农商村镇银行', '四川兴文石海村镇银行', '四川长宁农商村镇银行'],
+                '达州': ['四川宣汉诚民村镇银行', '四川大竹渝农商村镇银行', '四川渠县农商村镇银行']
+            },
+            '福建': {
+                '泉州': ['福建晋江恒升村镇银行', '福建石狮中银富登村镇银行', '福建南安汇通村镇银行', '福建惠安中银富登村镇银行', '福建安溪民生村镇银行'],
+                '福州': ['福建福清汇通农商村镇银行', '福建长乐中银富登村镇银行', '福建闽侯中银富登村镇银行', '福建连江中银富登村镇银行'],
+                '漳州': ['福建龙海农商村镇银行', '福建漳浦民生村镇银行', '福建云霄中银富登村镇银行', '福建南靖中银富登村镇银行'],
+                '厦门': ['厦门同安农商村镇银行', '厦门翔安民生村镇银行'],
+                '龙岩': ['福建上杭中银富登村镇银行', '福建长汀中银富登村镇银行', '福建武平中银富登村镇银行']
+            },
+            '安徽': {
+                '合肥': ['安徽肥西石银村镇银行', '安徽肥东湖商村镇银行', '安徽长丰科源村镇银行', '安徽庐江惠民村镇银行', '安徽巢湖扬子村镇银行'],
+                '芜湖': ['安徽无为徽银村镇银行', '安徽南陵中银富登村镇银行', '安徽繁昌中银富登村镇银行'],
+                '阜阳': ['安徽太和中银富登村镇银行', '安徽临泉中银富登村镇银行', '安徽界首中银富登村镇银行', '安徽颍上中银富登村镇银行'],
+                '安庆': ['安徽桐城中银富登村镇银行', '安徽怀宁中银富登村镇银行', '安徽潜山中银富登村镇银行'],
+                '六安': ['安徽霍邱中银富登村镇银行', '安徽舒城中银富登村镇银行', '安徽金寨徽银村镇银行']
+            },
+            '江西': {
+                '南昌': ['江西新建恒通村镇银行', '江西南昌大丰村镇银行', '江西进贤中银富登村镇银行', '江西安义中银富登村镇银行'],
+                '赣州': ['江西瑞金光大村镇银行', '江西于都中银富登村镇银行', '江西信丰中银富登村镇银行', '江西南康赣商村镇银行'],
+                '九江': ['江西修水九银村镇银行', '江西瑞昌九银村镇银行', '江西都昌九银村镇银行', '江西共青城九银村镇银行'],
+                '上饶': ['江西鄱阳中银富登村镇银行', '江西余干中银富登村镇银行', '江西玉山中银富登村镇银行', '江西婺源中银富登村镇银行']
+            },
+            '广西': {
+                '南宁': ['广西南宁江南国民村镇银行', '广西武鸣漓江村镇银行', '广西横州桂银村镇银行', '广西宾阳北部湾村镇银行'],
+                '桂林': ['广西临桂漓江村镇银行', '广西灵川漓江村镇银行', '广西全州漓江村镇银行', '广西阳朔漓江村镇银行', '广西兴安漓江村镇银行'],
+                '柳州': ['广西柳江柳银村镇银行', '广西鹿寨柳银村镇银行', '广西融水柳银村镇银行'],
+                '玉林': ['广西北流柳银村镇银行', '广西容县桂银村镇银行', '广西博白柳银村镇银行']
+            },
+            '黑龙江': {
+                '哈尔滨': ['黑龙江五常惠民村镇银行', '黑龙江双城惠民村镇银行', '黑龙江巴彦融兴村镇银行', '黑龙江宾县惠民村镇银行', '黑龙江尚志惠民村镇银行'],
+                '齐齐哈尔': ['黑龙江讷河融兴村镇银行', '黑龙江龙江融兴村镇银行', '黑龙江克山润生村镇银行'],
+                '大庆': ['黑龙江肇州融兴村镇银行', '黑龙江肇源融兴村镇银行', '黑龙江林甸融兴村镇银行'],
+                '绥化': ['黑龙江安达融兴村镇银行', '黑龙江肇东融兴村镇银行', '黑龙江海伦融兴村镇银行']
+            },
+            '内蒙古': {
+                '呼和浩特': ['内蒙古托克托蒙银村镇银行', '内蒙古和林格尔蒙银村镇银行', '内蒙古土默特左旗蒙银村镇银行'],
+                '包头': ['内蒙古土默特右旗蒙银村镇银行', '内蒙古固阳蒙银村镇银行'],
+                '赤峰': ['内蒙古宁城蒙银村镇银行', '内蒙古敖汉蒙银村镇银行', '内蒙古翁牛特蒙银村镇银行'],
+                '鄂尔多斯': ['内蒙古达拉特蒙银村镇银行', '内蒙古准格尔蒙银村镇银行', '内蒙古伊金霍洛蒙银村镇银行']
+            },
+            '山西': {
+                '太原': ['山西清徐晋商村镇银行', '山西阳曲晋商村镇银行', '山西古交晋商村镇银行'],
+                '运城': ['山西河津龙门村镇银行', '山西永济晋商村镇银行', '山西临猗晋商村镇银行', '山西芮城晋商村镇银行'],
+                '临汾': ['山西侯马晋商村镇银行', '山西襄汾晋商村镇银行', '山西洪洞晋商村镇银行'],
+                '晋中': ['山西介休晋商村镇银行', '山西平遥晋商村镇银行', '山西灵石晋商村镇银行']
+            },
+            '陕西': {
+                '西安': ['陕西长安联社村镇银行', '陕西蓝田三秦村镇银行', '陕西周至农商村镇银行', '陕西鄠邑中银富登村镇银行'],
+                '咸阳': ['陕西兴平中银富登村镇银行', '陕西三原中银富登村镇银行', '陕西泾阳中银富登村镇银行', '陕西乾县中银富登村镇银行'],
+                '渭南': ['陕西韩城中银富登村镇银行', '陕西大荔中银富登村镇银行', '陕西蒲城中银富登村镇银行', '陕西富平中银富登村镇银行'],
+                '宝鸡': ['陕西岐山中银富登村镇银行', '陕西眉县中银富登村镇银行', '陕西扶风中银富登村镇银行']
+            },
+            '重庆': {
+                '璧山区': ['重庆璧山工银村镇银行'],
+                '永川区': ['重庆永川中银富登村镇银行'],
+                '江津区': ['重庆江津石银村镇银行'],
+                '合川区': ['重庆合川中银富登村镇银行'],
+                '涪陵区': ['重庆涪陵中银富登村镇银行'],
+                '万州区': ['重庆万州中银富登村镇银行'],
+                '黔江区': ['重庆黔江银座村镇银行'],
+                '荣昌区': ['重庆荣昌汇丰村镇银行']
+            },
+            '贵州': {
+                '贵阳': ['贵州花溪建设村镇银行', '贵州开阳中银富登村镇银行', '贵州修文中银富登村镇银行', '贵州息烽中银富登村镇银行'],
+                '遵义': ['贵州仁怀茅台农商村镇银行', '贵州赤水中银富登村镇银行', '贵州桐梓中银富登村镇银行', '贵州湄潭中银富登村镇银行'],
+                '毕节': ['贵州黔西中银富登村镇银行', '贵州大方中银富登村镇银行', '贵州金沙中银富登村镇银行']
+            },
+            '云南': {
+                '昆明': ['云南安宁稠州村镇银行', '云南嵩明沪农商村镇银行', '云南宜良沪农商村镇银行', '云南晋宁沪农商村镇银行'],
+                '曲靖': ['云南宣威沪农商村镇银行', '云南陆良沪农商村镇银行', '云南罗平沪农商村镇银行'],
+                '红河': ['云南蒙自沪农商村镇银行', '云南个旧沪农商村镇银行', '云南开远沪农商村镇银行'],
+                '大理': ['云南祥云沪农商村镇银行', '云南宾川沪农商村镇银行', '云南弥渡沪农商村镇银行']
+            },
+            '海南': {
+                '文昌': ['海南文昌中银富登村镇银行'],
+                '琼海': ['海南琼海中银富登村镇银行'],
+                '万宁': ['海南万宁中银富登村镇银行'],
+                '儋州': ['海南儋州绿色村镇银行'],
+                '澄迈': ['海南澄迈长江村镇银行']
+            },
+            '甘肃': {
+                '兰州': ['甘肃榆中浦发村镇银行', '甘肃永登中银富登村镇银行', '甘肃皋兰新华村镇银行'],
+                '天水': ['甘肃麦积中银富登村镇银行', '甘肃秦安中银富登村镇银行', '甘肃甘谷中银富登村镇银行'],
+                '酒泉': ['甘肃敦煌中银富登村镇银行', '甘肃玉门中银富登村镇银行'],
+                '张掖': ['甘肃临泽中银富登村镇银行', '甘肃高台中银富登村镇银行']
+            },
+            '青海': {
+                '西宁': ['青海大通中银富登村镇银行', '青海湟中中银富登村镇银行', '青海湟源中银富登村镇银行'],
+                '海东': ['青海互助中银富登村镇银行', '青海乐都中银富登村镇银行', '青海民和中银富登村镇银行']
+            },
+            '宁夏': {
+                '银川': ['宁夏贺兰回商村镇银行', '宁夏永宁中银富登村镇银行', '宁夏灵武中银富登村镇银行'],
+                '石嘴山': ['宁夏平罗沙湖村镇银行'],
+                '吴忠': ['宁夏青铜峡中银富登村镇银行', '宁夏盐池中银富登村镇银行'],
+                '中卫': ['宁夏中宁中银富登村镇银行']
+            },
+            '新疆': {
+                '乌鲁木齐': ['新疆米东中银富登村镇银行', '新疆乌鲁木齐县浦发村镇银行'],
+                '石河子': ['新疆石河子国民村镇银行'],
+                '昌吉': ['新疆昌吉国民村镇银行', '新疆阜康国民村镇银行', '新疆奇台国民村镇银行'],
+                '巴州': ['新疆库尔勒富民村镇银行', '新疆焉耆国民村镇银行'],
+                '阿克苏': ['新疆阿克苏中银富登村镇银行', '新疆库车国民村镇银行']
+            },
+            '西藏': {
+                '拉萨': ['西藏林周中银富登村镇银行', '西藏堆龙德庆中银富登村镇银行'],
+                '日喀则': ['西藏江孜中银富登村镇银行']
+            }
+        };
+
+        // =========================================================================
+        // 4. 本地离线支行/客服电话 + 12位联行号（CNAPS）数据库
+        // =========================================================================
+        const OFFLINE_BANK_DIRECTORY_DB = [
+            { bank: '中国工商银行', city: '全国', branch_name: '中国工商银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '102', cnaps_code: '102100099996', phone: '95588', address: '北京市西城区复兴门内大街55号（全国网点通用转接）' },
+            { bank: '中国农业银行', city: '全国', branch_name: '中国农业银行股份有限公司资金清算中心（全国统一客服转接）', head_code: '103', cnaps_code: '103100000026', phone: '95599', address: '北京市东城区建国门内大街69号（全国网点通用转接）' },
+            { bank: '中国银行', city: '全国', branch_name: '中国银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '104', cnaps_code: '104100000004', phone: '95566', address: '北京市西城区复兴门内大街1号（全国网点通用转接）' },
+            { bank: '中国建设银行', city: '全国', branch_name: '中国建设银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '105', cnaps_code: '105100000017', phone: '95533', address: '北京市西城区金融大街25号（全国网点通用转接）' },
+            { bank: '交通银行', city: '全国', branch_name: '交通银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '301', cnaps_code: '301290000007', phone: '95559', address: '上海市浦东新区银城中路188号（全国网点通用转接）' },
+            { bank: '中国邮政储蓄银行', city: '全国', branch_name: '中国邮政储蓄银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '403', cnaps_code: '403100000004', phone: '95580', address: '北京市西城区金融大街3号（全国网点通用转接）' },
+            { bank: '招商银行', city: '全国', branch_name: '招商银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '308', cnaps_code: '308584000013', phone: '95555', address: '深圳市福田区深南大道7088号（全国网点通用转接）' },
+            { bank: '中信银行', city: '全国', branch_name: '中信银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '302', cnaps_code: '302100011000', phone: '95558', address: '北京市朝阳区光华路10号院1号楼' },
+            { bank: '中国光大银行', city: '全国', branch_name: '中国光大银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '303', cnaps_code: '303100000006', phone: '95595', address: '北京市西城区太平桥大街25号' },
+            { bank: '华夏银行', city: '全国', branch_name: '华夏银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '304', cnaps_code: '304100040000', phone: '95577', address: '北京市东城区建国门内大街22号' },
+            { bank: '中国民生银行', city: '全国', branch_name: '中国民生银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '305', cnaps_code: '305100000013', phone: '95568', address: '北京市西城区复兴门内大街2号' },
+            { bank: '兴业银行', city: '全国', branch_name: '兴业银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '309', cnaps_code: '309391000011', phone: '95561', address: '福建省福州市台江区江滨中大道398号' },
+            { bank: '上海浦东发展银行', city: '全国', branch_name: '上海浦东发展银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '310', cnaps_code: '310290000013', phone: '95528', address: '上海市黄浦区中山东一路12号' },
+            { bank: '平安银行', city: '全国', branch_name: '平安银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '307', cnaps_code: '307584007998', phone: '95511', address: '广东省深圳市罗湖区深南东路5047号' },
+            { bank: '广发银行', city: '全国', branch_name: '广发银行股份有限公司总行清算中心（全国统一客服转接）', head_code: '306', cnaps_code: '306581000003', phone: '400-830-8003', address: '广东省广州市越秀区东风东路713号' },
+            { bank: '浙商银行', city: '全国', branch_name: '浙商银行股份有限公司总行清算中心', head_code: '316', cnaps_code: '316331000018', phone: '95527', address: '浙江省杭州市上城区民心路1号' },
+            { bank: '渤海银行', city: '全国', branch_name: '渤海银行股份有限公司总行清算中心', head_code: '318', cnaps_code: '318110000014', phone: '95541', address: '天津市河东区海河东路218号' },
+            { bank: '恒丰银行', city: '全国', branch_name: '恒丰银行股份有限公司总行清算中心', head_code: '315', cnaps_code: '315451000100', phone: '95395', address: '山东省济南市历下区泺源大街8号' },
+            { bank: '中银富登村镇银行', city: '全国', branch_name: '中银富登村镇银行全国统一客户服务热线', head_code: '320', cnaps_code: '320100000012', phone: '400-11-95566', address: '全国各省市中银富登村镇银行网点通用' },
+            { bank: '中国建设银行', city: '湖南株洲', branch_name: '中国建设银行股份有限公司株洲市分行营业部', head_code: '105', cnaps_code: '105552000024', phone: '0731-28822561', address: '湖南省株洲市天元区长江北路' },
+            { bank: '中国工商银行', city: '湖南株洲', branch_name: '中国工商银行股份有限公司株洲分行营业部', head_code: '102', cnaps_code: '102552000015', phone: '0731-28223412', address: '湖南省株洲市芦淞区建设南路' },
+            { bank: '中国农业银行', city: '湖南株洲', branch_name: '中国农业银行股份有限公司株洲分行营业部', head_code: '103', cnaps_code: '103552000012', phone: '0731-28681018', address: '湖南省株洲市天元区泰山路' },
+            { bank: '中国银行', city: '湖南株洲', branch_name: '中国银行股份有限公司株洲分行营业部', head_code: '104', cnaps_code: '104552000019', phone: '0731-28812300', address: '湖南省株洲市天元区长江南路' },
+            { bank: '中国农业银行', city: '广西南宁', branch_name: '中国农业银行股份有限公司南宁枫林路支行', head_code: '103', cnaps_code: '103611002153', phone: '0771-5538210', address: '广西壮族自治区南宁市青秀区枫林路' },
+            { bank: '中国农业银行', city: '广西南宁', branch_name: '中国农业银行股份有限公司南宁科技支行', head_code: '103', cnaps_code: '103611001829', phone: '0771-3835120', address: '广西壮族自治区南宁市西乡塘区大学东路' },
+            { bank: '中国农业银行', city: '安徽芜湖', branch_name: '中国农业银行股份有限公司芜湖经济技术开发区支行', head_code: '103', cnaps_code: '103362052108', phone: '0553-5841290', address: '安徽省芜湖市鸠江区经济技术开发区' },
+            { bank: '中国建设银行', city: '山西忻州原平', branch_name: '中国建设银行股份有限公司原平京原支行', head_code: '105', cnaps_code: '105171300126', phone: '0350-8222415', address: '山西省忻州市原平市京原南路' },
+            { bank: '中国工商银行', city: '北京', branch_name: '中国工商银行股份有限公司北京城南支行', head_code: '102', cnaps_code: '102100002016', phone: '010-63034521', address: '北京市西城区菜市口大街' },
+            { bank: '中国建设银行', city: '广东广州', branch_name: '中国建设银行股份有限公司广东省分行营业部', head_code: '105', cnaps_code: '105581000021', phone: '020-83012345', address: '广东省广州市越秀区东风中路' },
+            { bank: '中国工商银行', city: '广东深圳', branch_name: '中国工商银行股份有限公司深圳市分行营业部', head_code: '102', cnaps_code: '102584000021', phone: '0755-82246288', address: '广东省深圳市罗湖区深南东路' },
+            { bank: '中国银行', city: '上海', branch_name: '中国银行股份有限公司上海市分行营业部', head_code: '104', cnaps_code: '104290000013', phone: '021-58885588', address: '上海市浦东新区银城中路200号' },
+            { bank: '中国农业银行', city: '四川成都', branch_name: '中国农业银行股份有限公司成都市分行营业部', head_code: '103', cnaps_code: '103651000029', phone: '028-86760888', address: '四川省成都市锦江区总府路' },
+            { bank: '中国建设银行', city: '湖北武汉', branch_name: '中国建设银行股份有限公司湖北省分行营业部', head_code: '105', cnaps_code: '105521000020', phone: '027-65775888', address: '湖北省武汉市江汉区建设大道' },
+            { bank: '中国工商银行', city: '湖南长沙', branch_name: '中国工商银行股份有限公司长沙分行营业部', head_code: '102', cnaps_code: '102551000026', phone: '0731-84428888', address: '湖南省长沙市芙蓉区五一大道' },
+            { bank: '中国银行', city: '河北石家庄', branch_name: '中国银行股份有限公司河北省分行营业部', head_code: '104', cnaps_code: '104121000012', phone: '0311-69696688', address: '河北省石家庄市桥西区自强路' },
+            { bank: '中国农业银行', city: '河南郑州', branch_name: '中国农业银行股份有限公司郑州分行营业部', head_code: '103', cnaps_code: '103491000025', phone: '0371-69196688', address: '河南省郑州市金水区花园路' },
+            { bank: '中国建设银行', city: '山东济南', branch_name: '中国建设银行股份有限公司山东省分行营业部', head_code: '105', cnaps_code: '105451000024', phone: '0531-82088888', address: '山东省济南市市中区经七路' },
+            { bank: '中国工商银行', city: '浙江杭州', branch_name: '中国工商银行股份有限公司浙江省分行营业部', head_code: '102', cnaps_code: '102331000023', phone: '0571-87808888', address: '浙江省杭州市上城区庆春路' },
+            { bank: '中国银行', city: '江苏南京', branch_name: '中国银行股份有限公司江苏省分行营业部', head_code: '104', cnaps_code: '104301000018', phone: '025-84207888', address: '江苏省南京市鼓楼区中山南路' },
+            { bank: '湖南省农村信用社', city: '湖南', branch_name: '湖南省农村信用社联合社资金清算中心', head_code: '402', cnaps_code: '402551000017', phone: '0731-96518', address: '湖南省长沙市岳麓区福祥路216号' },
+            { bank: '广东省农村信用社', city: '广东', branch_name: '广东省农村信用社联合社资金清算中心', head_code: '402', cnaps_code: '402581000019', phone: '96138', address: '广东省广州市天河区天府路233号' },
+            { bank: '广西农村信用社', city: '广西', branch_name: '广西农村信用社联合社资金清算中心', head_code: '402', cnaps_code: '402611000016', phone: '0771-966888', address: '广西壮族自治区南宁市青秀区民族大道148号' },
+            { bank: '河北省农村信用社', city: '河北', branch_name: '河北省农村信用社联合社资金清算中心', head_code: '402', cnaps_code: '402121000018', phone: '0311-96369', address: '河北省石家庄市裕华区裕华东路126号' },
+            { bank: '吉林省农村信用社', city: '吉林', branch_name: '吉林省农村信用社联合社资金清算中心', head_code: '402', cnaps_code: '402241000011', phone: '0431-96888', address: '吉林省长春市净月开发区生态大街2888号' },
+            { bank: '河北怀来利丰村镇银行', city: '河北张家口怀来', branch_name: '河北怀来利丰村镇银行股份有限公司营业部', head_code: '320', cnaps_code: '320138600012', phone: '0313-6239666', address: '河北省张家口市怀来县沙城镇长城中路' },
+            { bank: '河北满城利丰村镇银行', city: '河北保定满城', branch_name: '河北满城利丰村镇银行股份有限公司营业部', head_code: '320', cnaps_code: '320134200018', phone: '0312-7195888', address: '河北省保定市满城区中山西路' },
+            { bank: '吉林大安惠民村镇银行', city: '吉林白城大安', branch_name: '吉林九台农村商业银行股份有限公司大安支行（原吉林大安惠民村镇银行）', head_code: '314', cnaps_code: '314253300018', phone: '0436-5238999', address: '吉林省白城市大安市人民路（已并入九台农商行）' }
+        ];
+
+        // =========================================================================
+        // 5. 本地持久化存储 Keys（收藏夹 / 查询缓存 / 主工作台联动载荷）
+        // =========================================================================
+        const LS_KEY_FAVORITES = 'dayi_bank_favorites';
+        const LS_KEY_BRANCH_CACHE = 'dayi_bank_branch_cache';
+        const LS_KEY_SELECTED_PAYLOAD = 'dayi_selected_bank_payload';
+
+        let alertBankCategory = 'state6';
+        let alertLocalProvince = '河北';
+        let alertVillageCity = 'ALL';
+        let alertStatusFilter = 'all'; // 'all' | 'active' | 'merged'
+
+        // 加载/保存常用收藏夹 { banks: [{name, tag, regionHint}], branches: [{branch_name, cnaps_code, head_code, phone, address}] }
+        function getFavoritesStore() {
+            try {
+                const raw = localStorage.getItem(LS_KEY_FAVORITES);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        banks: Array.isArray(parsed.banks) ? parsed.banks : [],
+                        branches: Array.isArray(parsed.branches) ? parsed.branches : []
+                    };
+                }
+            } catch (e) {}
+            return { banks: [], branches: [] };
+        }
+
+        function saveFavoritesStore(data) {
+            try {
+                localStorage.setItem(LS_KEY_FAVORITES, JSON.stringify(data));
+            } catch (e) {}
+            updateFavAndCacheBadges();
+        }
+
+        function isBankFavorited(name) {
+            const store = getFavoritesStore();
+            return store.banks.some(b => b.name === name);
+        }
+
+        function toggleFavoriteBank(name, tag = '', regionHint = '', evt = null) {
+            if (evt) evt.stopPropagation();
+            const store = getFavoritesStore();
+            const idx = store.banks.findIndex(b => b.name === name);
+            if (idx >= 0) {
+                store.banks.splice(idx, 1);
+                showToast(`已取消置顶【${name}】`);
+            } else {
+                store.banks.unshift({ name, tag, regionHint });
+                showToast(`⭐ 已加入常用置顶【${name}】`);
+            }
+            saveFavoritesStore(store);
+            renderAlertQuickBankList();
+        }
+
+        function isBranchFavorited(branchName, cnapsCode = '') {
+            const store = getFavoritesStore();
+            return store.branches.some(b => b.branch_name === branchName && (b.cnaps_code || '') === (cnapsCode || ''));
+        }
+
+        function toggleFavoriteBranch(item) {
+            const store = getFavoritesStore();
+            const idx = store.branches.findIndex(b => b.branch_name === item.branch_name && (b.cnaps_code || '') === (item.cnaps_code || ''));
+            if (idx >= 0) {
+                store.branches.splice(idx, 1);
+                showToast(`已从常用支行中移除`);
+            } else {
+                store.branches.unshift({
+                    branch_name: item.branch_name,
+                    cnaps_code: item.cnaps_code || '',
+                    head_code: item.head_code || inferHeadCode(item.branch_name),
+                    phone: item.phone || '',
+                    address: item.address || ''
+                });
+                showToast(`⭐ 已收藏支行【${item.branch_name}】`);
+            }
+            saveFavoritesStore(store);
+            if (alertBankCategory === 'favorites') {
+                renderFavoriteBranchesPanel();
+            }
+        }
+
+        // 本地联网查询缓存（Local Cache）
+        function getBranchCacheStore() {
+            try {
+                const raw = localStorage.getItem(LS_KEY_BRANCH_CACHE);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return parsed && typeof parsed === 'object' ? parsed : {};
+                }
+            } catch (e) {}
+            return {};
+        }
+
+        function saveBranchCacheStore(cacheObj) {
+            try {
+                const keys = Object.keys(cacheObj);
+                // 最多保留最近 120 组查询缓存，防止 localStorage 溢出
+                if (keys.length > 120) {
+                    const sorted = keys.sort((a, b) => (cacheObj[a].ts || 0) - (cacheObj[b].ts || 0));
+                    for (let i = 0; i < keys.length - 120; i++) {
+                        delete cacheObj[sorted[i]];
+                    }
+                }
+                localStorage.setItem(LS_KEY_BRANCH_CACHE, JSON.stringify(cacheObj));
+            } catch (e) {}
+            updateFavAndCacheBadges();
+        }
+
+        function buildCacheKey(bank, city, kw) {
+            return `${bank.trim()}|${city.trim()}|${kw.trim()}`.toLowerCase();
+        }
+
+        function clearBranchLocalCache() {
+            try {
+                localStorage.removeItem(LS_KEY_BRANCH_CACHE);
+            } catch (e) {}
+            updateFavAndCacheBadges();
+            showToast('已清空本地联网查询缓存');
+        }
+
+        function updateFavAndCacheBadges() {
+            const favStore = getFavoritesStore();
+            const totalFavs = favStore.banks.length + favStore.branches.length;
+            const favBadge = document.getElementById('fav-count-badge');
+            if (favBadge) favBadge.textContent = String(totalFavs);
+
+            const cacheStore = getBranchCacheStore();
+            const cacheBadge = document.getElementById('local-cache-count-badge');
+            if (cacheBadge) cacheBadge.textContent = String(Object.keys(cacheStore).length);
+        }
+
+        // 导出/导入 JSON 备份（包含收藏夹与本地查询缓存）
+        function exportBankWorkspaceBackup() {
+            const payload = {
+                app: 'DAYIWIN_BANK_DIRECTORY_BACKUP',
+                exported_at: new Date().toISOString(),
+                favorites: getFavoritesStore(),
+                branch_cache: getBranchCacheStore()
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `DAYIWIN_银行名录收藏与缓存_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('已导出常用收藏与缓存 JSON 备份');
+        }
+
+        function importBankWorkspaceBackup(event) {
+            const file = event.target?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(String(e.target?.result || '{}'));
+                    if (data.favorites) {
+                        const curFav = getFavoritesStore();
+                        const bankMap = new Map();
+                        [...(data.favorites.banks || []), ...curFav.banks].forEach(b => {
+                            if (b && b.name) bankMap.set(b.name, b);
+                        });
+                        const branchMap = new Map();
+                        [...(data.favorites.branches || []), ...curFav.branches].forEach(br => {
+                            if (br && br.branch_name) branchMap.set(`${br.branch_name}|${br.cnaps_code || ''}`, br);
+                        });
+                        saveFavoritesStore({
+                            banks: Array.from(bankMap.values()),
+                            branches: Array.from(branchMap.values())
+                        });
+                    }
+                    if (data.branch_cache && typeof data.branch_cache === 'object') {
+                        const curCache = getBranchCacheStore();
+                        saveBranchCacheStore({ ...curCache, ...data.branch_cache });
+                    }
+                    renderAlertQuickBankList();
+                    showToast('✅ 已成功导入并合并收藏与缓存数据');
+                } catch (err) {
+                    showToast('导入失败：JSON 格式无效', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        // =========================================================================
+        // 6. 与主工作台（昊龍DAYIWIN）的无符号核验格式复制 & postMessage 联动回填
+        // =========================================================================
+        function sanitizeNoSymbol(str) {
+            return String(str || '')
+                .replace(/[^\u4e00-\u9fa5a-zA-Z0-9\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function dispatchToMainWorkbench(item, pureNoSymbolText) {
+            const headCode = item.head_code || inferHeadCode(item.branch_name);
+            const payload = {
+                source: 'DAYIWIN_BANK_DIRECTORY',
+                timestamp: Date.now(),
+                bank_standard_name: item.bank || '',
+                branch_name: item.branch_name || '',
+                cnaps_code: item.cnaps_code || '',
+                head_code: headCode,
+                phone: item.phone || '',
+                address: item.address || '',
+                no_symbol_text: pureNoSymbolText
+            };
+            try {
+                localStorage.setItem(LS_KEY_SELECTED_PAYLOAD, JSON.stringify(payload));
+            } catch (e) {}
+            try {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'DAYIWIN_BANK_SELECTED', payload }, '*');
+                }
+                if (window.opener) {
+                    window.opener.postMessage({ type: 'DAYIWIN_BANK_SELECTED', payload }, '*');
+                }
+            } catch (e) {}
+        }
+
+        function copyAndSyncVerificationFormat(item) {
+            const cleanBranch = sanitizeNoSymbol(item.branch_name);
+            const cleanCnaps = String(item.cnaps_code || '').replace(/[^0-9]/g, '');
+            const cleanPhone = String(item.phone || '').replace(/[^0-9]/g, '');
+            const parts = [cleanBranch];
+            if (cleanCnaps) parts.push(cleanCnaps);
+            if (cleanPhone) parts.push(cleanPhone);
+            const pureNoSymbolText = parts.join(' ');
+
+            copyTextPure(pureNoSymbolText);
+            dispatchToMainWorkbench(item, pureNoSymbolText);
+            showToast(`✅ 已按无符号核验格式复制并同步至主工作台：${pureNoSymbolText}`);
+        }
+
+        // =========================================================================
+        // 7. 基础工具函数
+        // =========================================================================
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            const isErr = type === 'error';
+            el.className = `px-4 py-2 rounded-2xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all max-w-md ${
+                isErr ? 'bg-rose-50 border-rose-300 text-rose-800' : 'bg-[#1D1D1F] border-white/15 text-white'
+            }`;
+            el.innerHTML = `<i class="fa-solid ${isErr ? 'fa-circle-exclamation text-rose-600' : 'fa-circle-check text-rose-400'} shrink-0"></i><span class="truncate">${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2600);
+        }
+
+        function copyTextPure(text) {
+            const ta = document.createElement('textarea');
+            ta.value = String(text || '');
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+            } catch (e) {
+                showToast('复制失败，请手动复制', 'error');
+            } finally {
+                document.body.removeChild(ta);
+            }
+        }
+
+        function copyTextWithToast(text, label = '已复制到剪贴板！') {
+            copyTextPure(text);
+            showToast(label);
+        }
+
+        function saveBankLocalApiKey() {
+            const keyInput = document.getElementById('bank-local-api-key');
+            const baseInput = document.getElementById('bank-local-api-base');
+            const val = (keyInput?.value || '').trim();
+            const baseVal = (baseInput?.value || '').trim().replace(/\/+$/, '');
+            try {
+                localStorage.setItem('haolong_dayion_gemini_key', val);
+                localStorage.setItem('dayi_gemini_key', val);
+                localStorage.setItem('dayi_gemini_api_base', baseVal);
+            } catch (e) {}
+            const providerLabel = val.startsWith('sk-or-') ? 'OpenRouter' : (val ? 'Gemini' : '默认离线');
+            showToast(val || baseVal ? `✅ 已同步保存 ${providerLabel} 检索配置` : '已恢复默认配置');
+        }
+
+        function syncApiKeyFromStorage() {
+            try {
+                const keyInput = document.getElementById('bank-local-api-key');
+                const baseInput = document.getElementById('bank-local-api-base');
+                if (keyInput) keyInput.value = (localStorage.getItem('haolong_dayion_gemini_key') || localStorage.getItem('dayi_gemini_key') || '').trim();
+                if (baseInput) baseInput.value = (localStorage.getItem('dayi_gemini_api_base') || '').trim();
+            } catch (e) {}
+        }
+
+        function clearTopSearchInput() {
+            const inp = document.getElementById('alert-bank-city-search');
+            if (inp) inp.value = '';
+            renderAlertQuickBankList();
+        }
+
+        // =========================================================================
+        // 8. 分类切换、省市二级联动与合并状态筛选
+        // =========================================================================
+        function getProvinceListForCategory(cat) {
+            if (cat === 'city') return Object.keys(PROVINCE_CITY_BANKS);
+            if (cat === 'rural') return Object.keys(PROVINCE_RURAL_BANKS);
+            if (cat === 'village') return Object.keys(PROVINCE_CITY_VILLAGE_BANKS);
+            return [];
+        }
+
+        function setAlertStatusFilter(mode) {
+            alertStatusFilter = mode;
+            ['all', 'active', 'merged'].forEach(m => {
+                const btn = document.getElementById(`status-filter-btn-${m}`);
+                if (!btn) return;
+                btn.className = m === mode
+                    ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer transition bg-rose-600 text-white'
+                    : 'px-2.5 py-0.5 rounded-full text-[11px] font-medium cursor-pointer transition bg-[#F5F5F7] text-[#1D1D1F] hover:bg-rose-50';
+            });
+            renderAlertQuickBankList();
+        }
+
+        function switchAlertBankCategory(cat) {
+            alertBankCategory = cat;
+            ['favorites', 'state6', 'jointstock', 'city', 'rural', 'private', 'village'].forEach(c => {
+                const btn = document.getElementById(`alert-bank-cat-btn-${c}`);
+                if (!btn) return;
+                const baseExtra = c === 'favorites' ? ' inline-flex items-center gap-1' : '';
+                btn.className = (c === cat
+                    ? 'px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition bg-rose-600 text-white shadow-xs'
+                    : 'px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition bg-white text-[#1D1D1F] border border-[#E5E5EA] hover:bg-rose-50') + baseExtra;
+            });
+
+            const isProvCat = (cat === 'city' || cat === 'rural' || cat === 'village');
+            const isStatusFilterCat = (cat === 'rural' || cat === 'village');
+            const localPanel = document.getElementById('alert-local-province-panel');
+            const statusFilterBar = document.getElementById('alert-status-filter-bar');
+            const villageCityPanel = document.getElementById('alert-village-city-panel');
+            const stepTitle = document.getElementById('alert-province-step-title');
+            const favBranchesPanel = document.getElementById('favorite-branches-panel');
+            const mergerBanner = document.getElementById('bank-merger-alert-banner');
+
+            if (localPanel) localPanel.classList.toggle('hidden', !isProvCat);
+            if (statusFilterBar) statusFilterBar.classList.toggle('hidden', !isStatusFilterCat);
+            if (villageCityPanel) villageCityPanel.classList.toggle('hidden', cat !== 'village');
+            if (favBranchesPanel) favBranchesPanel.classList.toggle('hidden', cat !== 'favorites');
+            if (mergerBanner && !isStatusFilterCat && cat !== 'favorites') mergerBanner.classList.add('hidden');
+
+            if (stepTitle) {
+                stepTitle.innerHTML = cat === 'village'
+                    ? '<i class="fa-solid fa-map-location-dot mr-1"></i>第一步：请选择省份 / 直辖市：'
+                    : '请选择省份 / 直辖市：';
+            }
+
+            if (isProvCat) {
+                const provList = getProvinceListForCategory(cat);
+                if (!provList.includes(alertLocalProvince)) {
+                    alertLocalProvince = provList[0] || '河北';
+                }
+                alertVillageCity = 'ALL';
+                renderAlertProvinceButtons();
+                if (cat === 'village') {
+                    renderAlertVillageCityButtons();
+                }
+            }
+
+            renderAlertQuickBankList();
+            if (cat === 'favorites') {
+                renderFavoriteBranchesPanel();
+            }
+        }
+
+        function renderAlertProvinceButtons() {
+            const grid = document.getElementById('alert-province-buttons-grid');
+            const label = document.getElementById('alert-selected-province-label');
+            const provList = getProvinceListForCategory(alertBankCategory);
+            if (!grid) return;
+
+            if (alertBankCategory === 'village') {
+                const cityMap = PROVINCE_CITY_VILLAGE_BANKS[alertLocalProvince] || {};
+                const totalBanks = Object.values(cityMap).reduce((sum, arr) => sum + arr.length, 0);
+                if (label) label.textContent = `当前：${alertLocalProvince}（${Object.keys(cityMap).length} 个地市 · ${totalBanks} 家村镇银行）`;
+            } else {
+                if (label) label.textContent = `当前：${alertLocalProvince}`;
+            }
+
+            grid.innerHTML = provList.map(prov => {
+                const active = prov === alertLocalProvince;
+                return `<button type="button" onclick="selectAlertLocalProvince('${prov}')" class="px-2.5 py-0.5 rounded-lg text-[11px] cursor-pointer transition ${active ? 'bg-rose-600 text-white font-semibold shadow-2xs' : 'bg-[#F5F5F7] text-[#3A3A3C] hover:bg-rose-50'}">${prov}</button>`;
+            }).join('');
+        }
+
+        function renderAlertVillageCityButtons() {
+            const grid = document.getElementById('alert-city-buttons-grid');
+            const label = document.getElementById('alert-selected-city-label');
+            if (!grid) return;
+
+            const cityMap = PROVINCE_CITY_VILLAGE_BANKS[alertLocalProvince] || {};
+            const cities = Object.keys(cityMap);
+            const totalCount = Object.values(cityMap).reduce((sum, arr) => sum + arr.length, 0);
+
+            if (label) {
+                label.textContent = alertVillageCity === 'ALL'
+                    ? `当前：${alertLocalProvince} · 全部城市（共 ${totalCount} 家）`
+                    : `当前：${alertLocalProvince} - ${alertVillageCity}（${(cityMap[alertVillageCity] || []).length} 家）`;
+            }
+
+            const allBtn = `<button type="button" onclick="selectAlertVillageCity('ALL')" class="px-2.5 py-0.5 rounded-lg text-[11px] cursor-pointer transition ${alertVillageCity === 'ALL' ? 'bg-rose-600 text-white font-semibold shadow-2xs' : 'bg-[#F5F5F7] text-[#3A3A3C] hover:bg-rose-50'}">全部城市 (${totalCount})</button>`;
+            const cityBtns = cities.map(city => {
+                const active = city === alertVillageCity;
+                const cnt = (cityMap[city] || []).length;
+                return `<button type="button" onclick="selectAlertVillageCity('${city}')" class="px-2.5 py-0.5 rounded-lg text-[11px] cursor-pointer transition ${active ? 'bg-rose-600 text-white font-semibold shadow-2xs' : 'bg-[#F5F5F7] text-[#3A3A3C] hover:bg-rose-50'}">${city} <span class="opacity-75">(${cnt})</span></button>`;
+            }).join('');
+
+            grid.innerHTML = allBtn + cityBtns;
+        }
+
+        function selectAlertLocalProvince(prov) {
+            alertLocalProvince = prov;
+            alertVillageCity = 'ALL';
+            renderAlertProvinceButtons();
+            if (alertBankCategory === 'village') {
+                renderAlertVillageCityButtons();
+            }
+            renderAlertQuickBankList();
+        }
+
+        function selectAlertVillageCity(city) {
+            alertVillageCity = city;
+            renderAlertVillageCityButtons();
+            renderAlertQuickBankList();
+        }
+
+        function renderFavoriteBranchesPanel() {
+            const listEl = document.getElementById('favorite-branches-list');
+            const countEl = document.getElementById('fav-branch-count-label');
+            if (!listEl) return;
+
+            const store = getFavoritesStore();
+            const branches = store.branches || [];
+            if (countEl) countEl.textContent = `${branches.length} 条`;
+
+            if (branches.length === 0) {
+                listEl.innerHTML = `<div class="col-span-full p-2.5 rounded-xl bg-white border border-dashed border-[#E5E5EA] text-[11px] text-[#86868B]">暂无收藏的支行网点。在下方检索支行后，点击卡片右上角的“⭐ 收藏支行”即可置顶保存在这里。</div>`;
+                return;
+            }
+
+            listEl.innerHTML = branches.map((item, idx) => {
+                const safeItem = JSON.stringify(item).replace(/"/g, '&quot;');
+                const safePhone = JSON.stringify(item.phone || '').replace(/"/g, '&quot;');
+                const safeCnaps = JSON.stringify(item.cnaps_code || '').replace(/"/g, '&quot;');
+                return `
+                    <div class="p-2.5 rounded-xl bg-white border border-[#E5E5EA] flex flex-col justify-between gap-1.5">
+                        <div>
+                            <div class="flex items-start justify-between gap-1.5">
+                                <span class="font-bold text-xs text-[#1D1D1F]">${escapeHtml(item.branch_name)}</span>
+                                <button type="button" onclick="toggleFavoriteBranch(${safeItem})" title="取消收藏" class="text-amber-500 hover:text-rose-600 text-xs cursor-pointer shrink-0">
+                                    <i class="fa-solid fa-star"></i>
+                                </button>
+                            </div>
+                            <div class="text-[11px] text-[#6E6E73] mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                ${item.cnaps_code ? `<span class="font-mono font-semibold text-indigo-700 bg-indigo-50 px-1.5 rounded">联行号:${escapeHtml(item.cnaps_code)}</span>` : ''}
+                                ${item.phone ? `<span class="font-mono font-semibold text-rose-700"><i class="fa-solid fa-phone mr-0.5"></i>${escapeHtml(item.phone)}</span>` : ''}
+                            </div>
+                            ${item.address ? `<div class="text-[10px] text-[#86868B] mt-0.5 truncate">${escapeHtml(item.address)}</div>` : ''}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1 pt-1 border-t border-[#F2F2F7]">
+                            ${item.cnaps_code ? `<button type="button" onclick="copyTextWithToast(${safeCnaps}, '已复制12位联行号！')" class="crimson-btn px-2 py-0.5 rounded-lg text-[10px] cursor-pointer">复制联行号</button>` : ''}
+                            ${item.phone ? `<button type="button" onclick="copyTextWithToast(${safePhone}, '已复制电话！')" class="crimson-btn px-2 py-0.5 rounded-lg text-[10px] cursor-pointer">复制电话</button>` : ''}
+                            <button type="button" onclick="copyAndSyncVerificationFormat(${safeItem})" class="gold-btn px-2 py-0.5 rounded-lg text-[10px] cursor-pointer ml-auto">无符号核验复制</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterItemsByMergerStatus(items) {
+            if (alertStatusFilter === 'all') return items;
+            return items.filter(it => {
+                const info = BANK_MERGER_STATUS_DB[it.name];
+                if (alertStatusFilter === 'merged') return Boolean(info);
+                if (alertStatusFilter === 'active') return !info;
+                return true;
+            });
+        }
+
+        function renderAlertQuickBankList() {
+            const container = document.getElementById('alert-quick-bank-buttons');
+            const summaryEl = document.getElementById('alert-bank-list-summary');
+            const clearBtn = document.getElementById('clear-top-search-btn');
+            if (!container) return;
+
+            const rawKw = (document.getElementById('alert-bank-city-search')?.value || '').trim();
+            const kw = rawKw.toLowerCase();
+            if (clearBtn) clearBtn.classList.toggle('hidden', !rawKw);
+
+            let items = [];
+            if (kw) {
+                const seen = new Set();
+                const pushUnique = (name, tag, regionHint = '') => {
+                    const key = `${name}|${tag}`;
+                    if (seen.has(key)) return;
+                    seen.add(key);
+                    items.push({ name, tag, regionHint });
+                };
+
+                BANK_CATEGORIES.state6.forEach(b => {
+                    const hc = inferHeadCode(b);
+                    if (b.toLowerCase().includes(kw) || '国有六大行'.includes(kw) || hc === kw) pushUnique(b, `国有六大行·${hc}`, '');
+                });
+                BANK_CATEGORIES.jointstock.forEach(b => {
+                    const hc = inferHeadCode(b);
+                    if (b.toLowerCase().includes(kw) || '股份制'.includes(kw) || hc === kw) pushUnique(b, `股份制·${hc}`, '');
+                });
+                BANK_CATEGORIES.private.forEach(b => {
+                    const hc = inferHeadCode(b);
+                    if (b.toLowerCase().includes(kw) || '民营'.includes(kw) || hc === kw) pushUnique(b, `民营银行·${hc}`, '');
+                });
+
+                Object.entries(PROVINCE_CITY_BANKS).forEach(([prov, banks]) => {
+                    banks.forEach(b => {
+                        if (b.toLowerCase().includes(kw) || prov.toLowerCase().includes(kw) || '城商行'.includes(kw) || '城市商业银行'.includes(kw) || kw === '313') {
+                            pushUnique(b, `${prov}·城商行`, prov);
+                        }
+                    });
+                });
+
+                Object.entries(PROVINCE_RURAL_BANKS).forEach(([prov, banks]) => {
+                    banks.forEach(b => {
+                        if (b.toLowerCase().includes(kw) || prov.toLowerCase().includes(kw) || '农商行'.includes(kw) || '农信'.includes(kw) || kw === '314' || kw === '402') {
+                            pushUnique(b, `${prov}·农商行`, prov);
+                        }
+                    });
+                });
+
+                Object.entries(PROVINCE_CITY_VILLAGE_BANKS).forEach(([prov, cityMap]) => {
+                    Object.entries(cityMap).forEach(([city, banks]) => {
+                        banks.forEach(b => {
+                            if (b.toLowerCase().includes(kw) || prov.toLowerCase().includes(kw) || city.toLowerCase().includes(kw) || '村镇'.includes(kw) || kw === '320') {
+                                pushUnique(b, `村镇·${prov}-${city}`, `${prov}${city}`);
+                            }
+                        });
+                    });
+                });
+
+                if (summaryEl) summaryEl.textContent = `跨全库搜索“${rawKw}”共找到 ${items.length} 家匹配银行`;
+            } else if (alertBankCategory === 'favorites') {
+                const favStore = getFavoritesStore();
+                items = (favStore.banks || []).map(b => ({
+                    name: b.name,
+                    tag: b.tag || '常用置顶',
+                    regionHint: b.regionHint || ''
+                }));
+                if (summaryEl) summaryEl.textContent = `⭐ 常用置顶银行共 ${items.length} 家（点击银行右侧星标可取消置顶）`;
+            } else if (alertBankCategory === 'village') {
+                const cityMap = PROVINCE_CITY_VILLAGE_BANKS[alertLocalProvince] || {};
+                if (alertVillageCity === 'ALL') {
+                    Object.entries(cityMap).forEach(([city, banks]) => {
+                        banks.forEach(b => {
+                            items.push({ name: b, tag: city, regionHint: `${alertLocalProvince}${city}` });
+                        });
+                    });
+                    items = filterItemsByMergerStatus(items);
+                    if (summaryEl) summaryEl.textContent = `${alertLocalProvince}（全部城市）共 ${items.length} 家村镇银行`;
+                } else {
+                    items = (cityMap[alertVillageCity] || []).map(b => ({
+                        name: b,
+                        tag: '',
+                        regionHint: `${alertLocalProvince}${alertVillageCity}`
+                    }));
+                    items = filterItemsByMergerStatus(items);
+                    if (summaryEl) summaryEl.textContent = `${alertLocalProvince} - ${alertVillageCity} 共 ${items.length} 家村镇银行`;
+                }
+            } else if (alertBankCategory === 'city') {
+                items = (PROVINCE_CITY_BANKS[alertLocalProvince] || []).map(b => ({
+                    name: b,
+                    tag: '313',
+                    regionHint: alertLocalProvince
+                }));
+                if (summaryEl) summaryEl.textContent = `${alertLocalProvince}城市商业银行共 ${items.length} 家`;
+            } else if (alertBankCategory === 'rural') {
+                items = (PROVINCE_RURAL_BANKS[alertLocalProvince] || []).map(b => ({
+                    name: b,
+                    tag: inferHeadCode(b),
+                    regionHint: alertLocalProvince
+                }));
+                items = filterItemsByMergerStatus(items);
+                if (summaryEl) summaryEl.textContent = `${alertLocalProvince}农村商业银行/农信社共 ${items.length} 家`;
+            } else {
+                items = (BANK_CATEGORIES[alertBankCategory] || []).map(b => ({
+                    name: b,
+                    tag: inferHeadCode(b),
+                    regionHint: ''
+                }));
+                const catNames = { state6: '国有六大行', jointstock: '全国性股份制银行', private: '民营银行' };
+                if (summaryEl) summaryEl.textContent = `${catNames[alertBankCategory] || ''}共 ${items.length} 家（标签数字为3位总行行号）`;
+            }
+
+            if (items.length === 0) {
+                container.innerHTML = alertBankCategory === 'favorites'
+                    ? `<span class="text-xs text-[#86868B] py-2">⭐ 暂未收藏置顶任何银行。切换到任意银行分类后，点击银行名称旁的小星星即可置顶到此分组。</span>`
+                    : `<span class="text-xs text-[#86868B] py-2">未检索到匹配的银行名称，请尝试更换省份、城市、状态筛选或关键词</span>`;
+                return;
+            }
+
+            container.innerHTML = items.map(it => {
+                const mergerInfo = BANK_MERGER_STATUS_DB[it.name];
+                const isFav = isBankFavorited(it.name);
+                const tagHtml = it.tag ? `<span class="text-[10px] text-[#6E6E73] bg-[#F5F5F7] px-1.5 py-0.2 rounded ml-1.5 font-mono">${escapeHtml(it.tag)}</span>` : '';
+
+                let statusBadgeHtml = '';
+                let btnBorderClass = 'bg-white hover:bg-rose-50 border-[#E5E5EA] hover:border-rose-300';
+                let titleTip = '🟢 存续营业 · 点击复制银行全称并填入下方支行查询';
+
+                if (mergerInfo) {
+                    if (mergerInfo.status === 'merged') {
+                        statusBadgeHtml = `<span class="text-[10px] font-bold text-white bg-rose-600 px-1.5 py-0.2 rounded ml-1.5">${escapeHtml(mergerInfo.badge)}</span>`;
+                        btnBorderClass = 'bg-rose-50/60 hover:bg-rose-100/80 border-rose-300';
+                        titleTip = `🔴 ${mergerInfo.badge}：已承接为【${mergerInfo.successor}】，点击查看详情并复制`;
+                    } else {
+                        statusBadgeHtml = `<span class="text-[10px] font-bold text-amber-900 bg-amber-200 px-1.5 py-0.2 rounded ml-1.5">${escapeHtml(mergerInfo.badge)}</span>`;
+                        btnBorderClass = 'bg-amber-50/50 hover:bg-amber-100/70 border-amber-300';
+                        titleTip = `🟠 ${mergerInfo.badge}：${mergerInfo.successor}，点击查看详情并复制`;
+                    }
+                }
+
+                const safeName = JSON.stringify(it.name).replace(/"/g, '&quot;');
+                const safeTag = JSON.stringify(it.tag || '').replace(/"/g, '&quot;');
+                const safeRegion = JSON.stringify(it.regionHint || '').replace(/"/g, '&quot;');
+
+                return `
+                    <div class="inline-flex items-center rounded-xl border ${btnBorderClass} transition shadow-2xs overflow-hidden">
+                        <button type="button" onclick="copyBankDirectoryName(${safeName}, ${safeRegion})" title="${escapeHtml(titleTip)}" class="pl-2.5 pr-1.5 py-1 text-xs text-[#1D1D1F] cursor-pointer inline-flex items-center">
+                            <span>${escapeHtml(it.name)}</span>
+                            ${tagHtml}
+                            ${statusBadgeHtml}
+                        </button>
+                        <button type="button" onclick="toggleFavoriteBank(${safeName}, ${safeTag}, ${safeRegion}, event)" title="${isFav ? '取消常用置顶' : '加入常用置顶'}" class="pr-2 pl-1 py-1 text-[11px] cursor-pointer transition ${isFav ? 'text-amber-500' : 'text-[#C7C7CC] hover:text-amber-500'}">
+                            <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-star"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMergerAlertBanner(bankName) {
+            const banner = document.getElementById('bank-merger-alert-banner');
+            if (!banner) return;
+            const info = BANK_MERGER_STATUS_DB[bankName];
+            if (!info) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const isMerged = info.status === 'merged';
+            banner.className = `p-3 rounded-xl border text-xs space-y-1.5 ${
+                isMerged ? 'bg-rose-50 border-rose-300 text-rose-950' : 'bg-amber-50 border-amber-300 text-amber-950'
+            }`;
+            const safeSuccessor = JSON.stringify(info.successor).replace(/"/g, '&quot;');
+            const safeCnaps = JSON.stringify(info.newCnapsHint || '').replace(/"/g, '&quot;');
+            banner.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="font-bold flex items-center gap-1.5">
+                        <i class="fa-solid ${isMerged ? 'fa-triangle-exclamation text-rose-600' : 'fa-circle-info text-amber-600'}"></i>
+                        <span>【${escapeHtml(bankName)}】机构存续预警（${escapeHtml(info.badge)}）</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="copyTextWithToast(${safeSuccessor}, '已复制最新承接行全称！')" class="crimson-btn px-2.5 py-0.5 rounded-lg text-[11px] cursor-pointer">复制承接行名</button>
+                        ${info.newCnapsHint ? `<button type="button" onclick="copyTextWithToast(${safeCnaps}, '已复制承接行参考联行号！')" class="crimson-btn px-2.5 py-0.5 rounded-lg text-[11px] cursor-pointer">复制新联行号</button>` : ''}
+                        <button type="button" onclick="document.getElementById('bank-merger-alert-banner').classList.add('hidden')" class="px-2 py-0.5 text-[11px] opacity-70 hover:opacity-100 cursor-pointer">关闭</button>
+                    </div>
+                </div>
+                <div class="text-[11px] leading-relaxed">
+                    <div><strong>最新承接/改制机构：</strong>${escapeHtml(info.successor)}（总行行号：<span class="font-mono font-bold">${escapeHtml(info.newHeadCode)}</span> · 参考联行号：<span class="font-mono font-bold">${escapeHtml(info.newCnapsHint)}</span> · 联系电话：<span class="font-mono font-bold">${escapeHtml(info.phone)}</span>）</div>
+                    <div class="opacity-85 mt-0.5"><strong>核验提示：</strong>${escapeHtml(info.note)}</div>
+                </div>
+            `;
+        }
+
+        function copyBankDirectoryName(bankName, regionHint = '') {
+            const branchBankInput = document.getElementById('branch-query-bank');
+            const branchCityInput = document.getElementById('branch-query-city');
+            if (branchBankInput) branchBankInput.value = bankName;
+            if (branchCityInput && regionHint) {
+                branchCityInput.value = regionHint;
+            }
+            copyTextPure(bankName);
+            renderMergerAlertBanner(bankName);
+
+            const mergerInfo = BANK_MERGER_STATUS_DB[bankName];
+            if (mergerInfo) {
+                showToast(`⚠️ 已复制【${bankName}】（注意：该机构${mergerInfo.badge}，承接行：${mergerInfo.successor}）`, 'error');
+            } else {
+                showToast(regionHint
+                    ? `已复制【${bankName}】并同步地区【${regionHint}】至查询框`
+                    : `已复制【${bankName}】并同步填入下方查询框`);
+            }
+        }
+
+        function findVillageBankMeta(bankName) {
+            if (!bankName) return null;
+            const clean = bankName.trim();
+            for (const [prov, cityMap] of Object.entries(PROVINCE_CITY_VILLAGE_BANKS)) {
+                for (const [city, banks] of Object.entries(cityMap)) {
+                    const matched = banks.find(b => b.includes(clean) || clean.includes(b));
+                    if (matched) {
+                        return { province: prov, city, fullName: matched };
+                    }
+                }
+            }
+            return null;
+        }
+
+        // =========================================================================
+        // 9. 支行电话 + 12位联行号检索（支持本地缓存秒出 + AI联网自动沉淀缓存）
+        // =========================================================================
+        async function searchBankBranchCodes(forceRefresh = false) {
+            const bankName = (document.getElementById('branch-query-bank')?.value || '').trim();
+            const cityName = (document.getElementById('branch-query-city')?.value || '').trim();
+            const keyword = (document.getElementById('branch-query-keyword')?.value || '').trim();
+            const resultsBox = document.getElementById('branch-search-results');
+            const btn = document.getElementById('btn-search-branch');
+            if (!resultsBox) return;
+
+            if (!bankName && !cityName && !keyword) {
+                showToast('请至少输入银行名称或省市地区关键词', 'error');
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+
+            const renderBranchCards = (list, sourceLabel = '', allowForceRefresh = false) => {
+                resultsBox.innerHTML = `
+                    <div class="pb-1.5 mb-1.5 border-b border-[#F2F2F7] text-[11px] text-[#86868B] flex items-center justify-between flex-wrap gap-2">
+                        <span>${sourceLabel}</span>
+                        <div class="flex items-center gap-2">
+                            <span>共 ${list.length} 条结果</span>
+                            ${allowForceRefresh ? `<button type="button" onclick="searchBankBranchCodes(true)" class="text-rose-600 hover:underline font-semibold cursor-pointer"><i class="fa-solid fa-rotate-right mr-0.5"></i>强制刷新联网</button>` : ''}
+                        </div>
+                    </div>
+                    <div class="divide-y divide-[#F2F2F7]">${list.map(rawItem => {
+                        const item = {
+                            bank: rawItem.bank || bankName,
+                            branch_name: rawItem.branch_name || '',
+                            head_code: rawItem.head_code || (rawItem.cnaps_code ? String(rawItem.cnaps_code).slice(0, 3) : inferHeadCode(rawItem.branch_name || bankName)),
+                            cnaps_code: rawItem.cnaps_code || '',
+                            phone: rawItem.phone || '',
+                            address: rawItem.address || ''
+                        };
+                        const isFav = isBranchFavorited(item.branch_name, item.cnaps_code);
+                        const safeItemJson = JSON.stringify(item).replace(/"/g, '&quot;');
+                        const safePhone = JSON.stringify(item.phone).replace(/"/g, '&quot;');
+                        const safeCnaps = JSON.stringify(item.cnaps_code).replace(/"/g, '&quot;');
+                        const safeBranch = JSON.stringify(item.branch_name).replace(/"/g, '&quot;');
+
+                        return `
+                            <div class="py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+                                <div class="space-y-1">
+                                    <div class="font-bold text-[#1D1D1F] text-xs flex items-center gap-1.5 flex-wrap">
+                                        <span>${escapeHtml(item.branch_name)}</span>
+                                        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#F5F5F7] text-[#3A3A3C] border border-[#E5E5EA]">总行行号:${escapeHtml(item.head_code)}</span>
+                                        ${item.cnaps_code ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">12位联行号:${escapeHtml(item.cnaps_code)}</span>` : ''}
+                                    </div>
+                                    <div class="text-[11px] text-[#6E6E73] flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                        <span class="text-rose-700 font-mono font-semibold"><i class="fa-solid fa-phone mr-1"></i>${escapeHtml(item.phone || '暂无公开座机')}</span>
+                                        <span><i class="fa-solid fa-location-dot mr-1 text-[#86868B]"></i>${escapeHtml(item.address || '')}</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick="toggleFavoriteBranch(${safeItemJson}); searchBankBranchCodes(false);" title="${isFav ? '取消收藏' : '收藏此支行至常用置顶'}" class="crimson-btn px-2 py-1 rounded-lg text-[11px] cursor-pointer ${isFav ? 'text-amber-600 border-amber-300 bg-amber-50/50' : ''}">
+                                        <i class="${isFav ? 'fa-solid text-amber-500' : 'fa-regular'} fa-star"></i>
+                                    </button>
+                                    ${item.cnaps_code ? `<button type="button" onclick="copyTextWithToast(${safeCnaps}, '已复制12位联行号：${escapeHtml(item.cnaps_code)}')" class="crimson-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">复制联行号</button>` : ''}
+                                    ${item.phone ? `<button type="button" onclick="copyTextWithToast(${safePhone}, '已复制联系电话！')" class="crimson-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">复制电话</button>` : ''}
+                                    <button type="button" onclick="copyTextWithToast(${safeBranch}, '已复制支行全称！')" class="crimson-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">复制网点</button>
+                                    <button type="button" onclick="copyAndSyncVerificationFormat(${safeItemJson})" title="输出纯无符号核验格式并同步回填至主工作台" class="gold-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer inline-flex items-center gap-1">
+                                        <i class="fa-solid fa-check-double"></i> 无符号核验复制
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}</div>`;
+            };
+
+            // 1. 优先命中本地自动缓存（Local Cache），除非用户点击“强制刷新联网”
+            const cacheKey = buildCacheKey(bankName, cityName, keyword);
+            const cacheStore = getBranchCacheStore();
+            if (!forceRefresh && cacheStore[cacheKey] && Array.isArray(cacheStore[cacheKey].items) && cacheStore[cacheKey].items.length > 0) {
+                renderBranchCards(
+                    cacheStore[cacheKey].items,
+                    `⚡ 本地缓存秒出（沉淀自 ${cacheStore[cacheKey].provider || 'AI联网检索'} · 零消耗）`,
+                    true
+                );
+                if (btn) btn.disabled = false;
+                return;
+            }
+
+            resultsBox.innerHTML = `<div class="py-3 text-center text-rose-700 font-medium"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>正在检索【${escapeHtml(bankName)} ${escapeHtml(cityName)} ${escapeHtml(keyword)}】支行联系电话与12位联行号...</div>`;
+
+            const apiKey = (localStorage.getItem('haolong_dayion_gemini_key') || localStorage.getItem('dayi_gemini_key') || '').trim();
+            const customBase = (localStorage.getItem('dayi_gemini_api_base') || '').trim().replace(/\/+$/, '');
+            let lastNetErrorReason = '';
+
+            // 2. 若配置了 OpenRouter 或 Gemini Key，发起实时联网检索（支持多模型自动故障切换队列）
+            if (apiKey) {
+                try {
+                    const isOpenRouter = apiKey.startsWith('sk-or-') || customBase.includes('openrouter.ai');
+                    const prompt = `请查询中国境内银行营业网点/支行/分行的公开联系电话、12位现代化支付系统联行号（CNAPS）与网点地址。
+查询条件：
+- 银行名称：${bankName || '不限'}
+- 省/市/区县：${cityName || '不限'}
+- 支行/分行关键词或联行号：${keyword || '分行营业部或主要支行'}
+
+请列出 3 到 6 个最匹配的真实网点（包含官方客服/清算中心与具体支行/分行营业室座机及12位联行号），只返回纯 JSON 数组，不要输出任何额外解释文字，每项包含以下 5 个字符串字段：
+- branch_name：网点或支行标准全称
+- head_code：3位总行行号（如 102、105、313、320）
+- cnaps_code：12位联行号数字（如 105552000024，若该网点无独立行号可填所属清算行12位行号）
+- phone：联系电话（座机请带区号）
+- address：详细营业地址`;
+
+                    const parseAiBranchJson = (rawText) => {
+                        const stripped = String(rawText || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                        try {
+                            return JSON.parse(stripped);
+                        } catch (_) {
+                            const arrMatch = stripped.match(/\[[\s\S]*\]/);
+                            if (arrMatch) return JSON.parse(arrMatch[0]);
+                            throw new Error('返回数据非有效JSON数组');
+                        }
+                    };
+
+                    const formatHttpErrorHint = (status) => {
+                        if (status === 401) return 'HTTP 401（API Key 无效或已过期）';
+                        if (status === 402) return 'HTTP 402（账户余额不足）';
+                        if (status === 403) return 'HTTP 403（无权限或地区受限）';
+                        if (status === 404) return 'HTTP 404（接口路径或模型不可用）';
+                        if (status === 429) return 'HTTP 429（请求过于频繁/限流）';
+                        return `HTTP ${status}`;
+                    };
+
+                    let parsedList = null;
+                    let usedModelName = '';
+
+                    if (isOpenRouter) {
+                        // 兼容用户填写 https://openrouter.ai 或 https://openrouter.ai/api/v1 或完整路径
+                        let endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+                        if (customBase) {
+                            if (customBase.endsWith('/chat/completions')) {
+                                endpoint = customBase;
+                            } else if (customBase.endsWith('/v1')) {
+                                endpoint = `${customBase}/chat/completions`;
+                            } else {
+                                endpoint = `${customBase}/api/v1/chat/completions`;
+                            }
+                        }
+
+                        // 多模型自动故障切换队列：主模型 404/429 时无缝尝试下一个在线模型
+                        const openRouterModelQueue = [
+                            'google/gemini-2.5-flash',
+                            'google/gemini-2.0-flash-001',
+                            'openai/gpt-4o-mini',
+                            'deepseek/deepseek-chat',
+                            'qwen/qwen-2.5-72b-instruct'
+                        ];
+
+                        for (const modelId of openRouterModelQueue) {
+                            try {
+                                const res = await fetch(endpoint, {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'Authorization': `Bearer ${apiKey}`,
+                                        'HTTP-Referer': window.location.origin || 'https://dayiwin.local',
+                                        'X-Title': 'Haolong DAYIWIN Bank Lookup'
+                                    },
+                                    body: JSON.stringify({
+                                        model: modelId,
+                                        temperature: 0.1,
+                                        messages: [{ role: 'user', content: prompt }]
+                                    })
+                                });
+                                if (!res.ok) {
+                                    lastNetErrorReason = formatHttpErrorHint(res.status);
+                                    // 401 密钥无效直接中止后续模型重试
+                                    if (res.status === 401) break;
+                                    continue;
+                                }
+                                const data = await res.json();
+                                const content = data.choices?.[0]?.message?.content || '';
+                                const candidateList = parseAiBranchJson(content);
+                                if (Array.isArray(candidateList) && candidateList.length > 0) {
+                                    parsedList = candidateList;
+                                    usedModelName = modelId;
+                                    break;
+                                }
+                            } catch (modelErr) {
+                                lastNetErrorReason = modelErr?.message || '网络请求异常';
+                            }
+                        }
+                    } else {
+                        const baseHost = customBase || 'https://generativelanguage.googleapis.com';
+                        const geminiModelQueue = [
+                            'gemini-2.5-flash',
+                            'gemini-2.0-flash'
+                        ];
+
+                        for (const modelId of geminiModelQueue) {
+                            try {
+                                const apiUrl = `${baseHost}/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                                const res = await fetch(apiUrl, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                                        generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+                                    })
+                                });
+                                if (!res.ok) {
+                                    lastNetErrorReason = formatHttpErrorHint(res.status);
+                                    if (res.status === 401 || res.status === 403) break;
+                                    continue;
+                                }
+                                const data = await res.json();
+                                const content = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                                const candidateList = parseAiBranchJson(content);
+                                if (Array.isArray(candidateList) && candidateList.length > 0) {
+                                    parsedList = candidateList;
+                                    usedModelName = modelId;
+                                    break;
+                                }
+                            } catch (modelErr) {
+                                lastNetErrorReason = modelErr?.message || '网络请求异常';
+                            }
+                        }
+                    }
+
+                    if (Array.isArray(parsedList) && parsedList.length > 0) {
+                        const normalizedList = parsedList.map(it => ({
+                            bank: bankName,
+                            branch_name: String(it.branch_name || ''),
+                            head_code: String(it.head_code || (it.cnaps_code ? String(it.cnaps_code).slice(0, 3) : inferHeadCode(it.branch_name || bankName))),
+                            cnaps_code: String(it.cnaps_code || '').replace(/[^0-9]/g, ''),
+                            phone: String(it.phone || ''),
+                            address: String(it.address || '')
+                        }));
+
+                        // 自动写入本地缓存（Local Cache）
+                        const providerName = isOpenRouter
+                            ? `OpenRouter (${usedModelName})`
+                            : `Gemini (${usedModelName})`;
+                        cacheStore[cacheKey] = {
+                            ts: Date.now(),
+                            provider: providerName,
+                            items: normalizedList
+                        };
+                        saveBranchCacheStore(cacheStore);
+
+                        renderBranchCards(normalizedList, `🌐 ${providerName} 联网检索结果（已自动写入本地缓存）`, true);
+                        if (btn) btn.disabled = false;
+                        return;
+                    }
+                } catch (e) {
+                    lastNetErrorReason = e?.message || '联网异常';
+                }
+            }
+
+            // 3. 本地离线库精准过滤（支持按银行、城市、关键词或12位联行号检索）
+            const cleanBank = bankName.replace(/^中国/, '').toLowerCase();
+            const cleanCity = cityName.toLowerCase();
+            const cleanKw = keyword.toLowerCase();
+
+            const specificMatches = OFFLINE_BANK_DIRECTORY_DB.filter(item => {
+                if (cleanCity && item.city === '全国') return false;
+                const itemBank = item.bank.toLowerCase();
+                const itemCity = item.city.toLowerCase();
+                const itemBranch = item.branch_name.toLowerCase();
+                const itemCnaps = (item.cnaps_code || '').toLowerCase();
+                const bankOk = !cleanBank || itemBank.includes(cleanBank) || itemBranch.includes(cleanBank);
+                const cityOk = !cleanCity || itemCity.includes(cleanCity) || itemBranch.includes(cleanCity);
+                const kwOk = !cleanKw || itemBranch.includes(cleanKw) || itemCnaps.includes(cleanKw);
+                return bankOk && cityOk && kwOk;
+            });
+
+            const nationalFallbacks = OFFLINE_BANK_DIRECTORY_DB.filter(item => {
+                if (item.city !== '全国') return false;
+                const itemBank = item.bank.toLowerCase();
+                const itemBranch = item.branch_name.toLowerCase();
+                const itemCnaps = (item.cnaps_code || '').toLowerCase();
+                const matchBank = cleanBank && (itemBank.includes(cleanBank) || itemBranch.includes(cleanBank));
+                const matchCnaps = cleanKw && itemCnaps.includes(cleanKw);
+                return matchBank || matchCnaps;
+            });
+
+            const combinedOffline = specificMatches.length > 0 ? specificMatches : nationalFallbacks;
+
+            if (combinedOffline.length > 0) {
+                const fallbackNotice = apiKey
+                    ? `⚠️ 联网请求未通${lastNetErrorReason ? `（${escapeHtml(lastNetErrorReason)}）` : ''}，已自动切换为本地离线号码与联行号库`
+                    : '📚 本地离线号码与联行号库秒出结果（填入 OpenRouter / Gemini Key 可扩展全网支行联行号检索）';
+                renderBranchCards(
+                    combinedOffline,
+                    fallbackNotice,
+                    Boolean(apiKey)
+                );
+            } else {
+                const mergerInfo = BANK_MERGER_STATUS_DB[bankName];
+                const villageMeta = findVillageBankMeta(bankName);
+                const targetName = villageMeta ? villageMeta.fullName : (bankName || `${cityName}相关银行`);
+                const regionText = villageMeta ? `${villageMeta.province}省${villageMeta.city}` : (cityName || '当地');
+                const headCode = mergerInfo ? mergerInfo.newHeadCode : inferHeadCode(targetName);
+                const fallbackItem = {
+                    bank: targetName,
+                    branch_name: mergerInfo ? mergerInfo.successor : `${targetName}（${regionText}）`,
+                    head_code: headCode,
+                    cnaps_code: mergerInfo ? mergerInfo.newCnapsHint : '',
+                    phone: mergerInfo ? mergerInfo.phone : '',
+                    address: regionText
+                };
+                const safeFallbackJson = JSON.stringify(fallbackItem).replace(/"/g, '&quot;');
+
+                resultsBox.innerHTML = `
+                    <div class="py-1.5 space-y-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <div class="font-bold text-[#1D1D1F] text-xs flex items-center gap-1.5 flex-wrap">
+                                    <i class="fa-solid fa-circle-info text-amber-500"></i>
+                                    <span>已识别标准机构：${escapeHtml(targetName)}</span>
+                                    <span class="text-[10px] font-mono px-1.5 rounded bg-[#F5F5F7] border border-[#E5E5EA]">总行行号:${escapeHtml(headCode)}</span>
+                                    ${mergerInfo ? `<span class="text-[10px] font-bold px-1.5 rounded bg-rose-600 text-white">${escapeHtml(mergerInfo.badge)}</span>` : ''}
+                                </div>
+                                <p class="text-[11px] text-[#6E6E73] mt-1">
+                                    ${mergerInfo
+                                        ? `该机构已发生合并重组，最新承接机构为 <strong class="text-rose-700">${escapeHtml(mergerInfo.successor)}</strong>（参考联行号：<span class="font-mono font-bold">${escapeHtml(mergerInfo.newCnapsHint)}</span>，电话：<span class="font-mono font-bold">${escapeHtml(mergerInfo.phone)}</span>）。`
+                                        : `离线库暂未收录【${escapeHtml(regionText)}】具体支行12位联行号与座机。您可在上方配置栏粘贴 <strong class="text-rose-700">OpenRouter Key</strong> 或 <strong class="text-rose-700">Gemini Key</strong> 后点击查询，结果将自动写入本地缓存。`
+                                    }
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="copyAndSyncVerificationFormat(${safeFallbackJson})" class="crimson-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">无符号核验复制</button>
+                                <button type="button" onclick="document.getElementById('bank-local-api-key')?.focus()" class="gold-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">填入Key联网查</button>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+
+            if (btn) btn.disabled = false;
+        }
+
+        function clearBankBranchSearch() {
+            ['branch-query-bank', 'branch-query-city', 'branch-query-keyword'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            if (typeof regionPickerReset === 'function') {
+                regionPickerReset(true);
+            }
+            const r = document.getElementById('branch-search-results');
+            if (r) {
+                r.innerHTML = `<div class="flex items-center justify-between flex-wrap gap-2"><span>💡 示例：输入银行 <strong class="text-[#1D1D1F]">中国建设银行</strong> + 地区 <strong class="text-[#1D1D1F]">株洲</strong>，点击“查电话与联行号”即可检索支行全称、12位联行号、联系电话与地址。</span></div>`;
+            }
+        }
+
+        // =========================================================================
+        // 10. 省 ➔ 市 ➔ 区县 ➔ 乡镇/街道四级联动选择器（独立 regionPicker 命名空间）
+        // =========================================================================
+        const regionPickerProvinces = [
+            '北京市', '天津市', '河北省', '山西省', '内蒙古自治区',
+            '辽宁省', '吉林省', '黑龙江省', '上海市', '江苏省',
+            '浙江省', '安徽省', '福建省', '江西省', '山东省',
+            '河南省', '湖北省', '湖南省', '广东省', '广西壮族自治区',
+            '海南省', '重庆市', '四川省', '贵州省', '云南省',
+            '西藏自治区', '陕西省', '甘肃省', '青海省', '宁夏回族自治区',
+            '新疆维吾尔自治区', '香港特别行政区', '澳门特别行政区', '台湾省'
+        ];
+
+        const regionPickerCitiesByProv = {
+            '北京市': ['东城区', '西城区', '朝阳区', '丰台区', '石景山区', '海淀区', '门头沟区', '房山区', '通州区', '顺义区', '昌平区', '大兴区', '怀柔区', '平谷区', '密云区', '延庆区'],
+            '天津市': ['和平区', '河东区', '河西区', '南开区', '河北区', '红桥区', '东丽区', '西青区', '津南区', '北辰区', '武清区', '宝坻区', '滨海新区', '宁河区', '静海区', '蓟州区'],
+            '河北省': ['石家庄市', '唐山市', '秦皇岛市', '邯郸市', '邢台市', '保定市', '张家口市', '承德市', '沧州市', '廊坊市', '衡水市'],
+            '山西省': ['太原市', '大同市', '阳泉市', '长治市', '晋城市', '朔州市', '晋中市', '运城市', '忻州市', '临汾市', '吕梁市'],
+            '内蒙古自治区': ['呼和浩特市', '包头市', '乌海市', '赤峰市', '通辽市', '鄂尔多斯市', '呼伦贝尔市', '巴彦淖尔市', '乌兰察布市', '兴安盟', '锡林郭勒盟', '阿拉善盟'],
+            '辽宁省': ['沈阳市', '大连市', '鞍山市', '抚顺市', '本溪市', '丹东市', '锦州市', '营口市', '阜新市', '辽阳市', '盘锦市', '铁岭市', '朝阳市', '葫芦岛市'],
+            '吉林省': ['长春市', '吉林市', '四平市', '辽源市', '通化市', '白山市', '松原市', '白城市', '延边朝鲜族自治州'],
+            '黑龙江省': ['哈尔滨市', '齐齐哈尔市', '鸡西市', '鹤岗市', '双鸭山市', '大庆市', '伊春市', '佳木斯市', '七台河市', '牡丹江市', '黑河市', '绥化市', '大兴安岭地区'],
+            '上海市': ['黄浦区', '徐汇区', '长宁区', '静安区', '普陀区', '虹口区', '杨浦区', '闵行区', '宝山区', '嘉定区', '浦东新区', '金山区', '松江区', '青浦区', '奉贤区', '崇明区'],
+            '江苏省': ['南京市', '无锡市', '徐州市', '常州市', '苏州市', '南通市', '连云港市', '淮安市', '盐城市', '扬州市', '镇江市', '泰州市', '宿迁市'],
+            '浙江省': ['杭州市', '宁波市', '温州市', '嘉兴市', '湖州市', '绍兴市', '金华市', '衢州市', '舟山市', '台州市', '丽水市'],
+            '安徽省': ['合肥市', '芜湖市', '蚌埠市', '淮南市', '马鞍山市', '淮北市', '铜陵市', '安庆市', '黄山市', '滁州市', '阜阳市', '宿州市', '六安市', '亳州市', '池州市', '宣城市'],
+            '福建省': ['福州市', '厦门市', '莆田市', '三明市', '泉州市', '漳州市', '南平市', '龙岩市', '宁德市'],
+            '江西省': ['南昌市', '景德镇市', '萍乡市', '九江市', '新余市', '鹰潭市', '赣州市', '吉安市', '宜春市', '抚州市', '上饶市'],
+            '山东省': ['济南市', '青岛市', '淄博市', '枣庄市', '东营市', '烟台市', '潍坊市', '济宁市', '泰安市', '威海市', '日照市', '临沂市', '德州市', '聊城市', '滨州市', '菏泽市'],
+            '河南省': ['郑州市', '开封市', '洛阳市', '平顶山市', '安阳市', '鹤壁市', '新乡市', '焦作市', '濮阳市', '许昌市', '漯河市', '三门峡市', '南阳市', '商丘市', '信阳市', '周口市', '驻马店市', '济源市'],
+            '湖北省': ['武汉市', '黄石市', '十堰市', '宜昌市', '襄阳市', '鄂州市', '荆门市', '孝感市', '荆州市', '黄冈市', '咸宁市', '随州市', '恩施土家族苗族自治州', '仙桃市', '潜江市', '天门市', '神农架林区'],
+            '湖南省': ['长沙市', '株洲市', '湘潭市', '衡阳市', '邵阳市', '岳阳市', '常德市', '张家界市', '益阳市', '郴州市', '永州市', '怀化市', '娄底市', '湘西土家族苗族自治州'],
+            '广东省': ['广州市', '韶关市', '深圳市', '珠海市', '汕头市', '佛山市', '江门市', '湛江市', '茂名市', '肇庆市', '惠州市', '梅州市', '汕尾市', '河源市', '阳江市', '清远市', '东莞市', '中山市', '潮州市', '揭阳市', '云浮市'],
+            '广西壮族自治区': ['南宁市', '柳州市', '桂林市', '梧州市', '北海市', '防城港市', '钦州市', '贵港市', '玉林市', '百色市', '贺州市', '河池市', '来宾市', '崇左市'],
+            '海南省': ['海口市', '三亚市', '三沙市', '儋州市', '五指山市', '琼海市', '文昌市', '万宁市', '东方市'],
+            '重庆市': ['万州区', '涪陵区', '渝中区', '大渡口区', '江北区', '沙坪坝区', '九龙坡区', '南岸区', '北碚区', '綦江区', '大足区', '渝北区', '巴南区', '黔江区', '长寿区', '江津区', '合川区', '永川区', '南川区', '璧山区', '铜梁区', '潼南区', '荣昌区', '开州区', '梁平区', '武隆区'],
+            '四川省': ['成都市', '自贡市', '攀枝花市', '泸州市', '德阳市', '绵阳市', '广元市', '遂宁市', '内江市', '乐山市', '南充市', '眉山市', '宜宾市', '广安市', '达州市', '雅安市', '巴中市', '资阳市', '阿坝藏族羌族自治州', '甘孜藏族羌族自治州', '凉山彝族自治州'],
+            '贵州省': ['贵阳市', '六盘水市', '遵义市', '安顺市', '毕节市', '铜仁市', '黔西南布依族苗族自治州', '黔东南苗族侗族自治州', '黔南布依族苗族自治州'],
+            '云南省': ['昆明市', '曲靖市', '玉溪市', '保山市', '昭通市', '丽江市', '普洱市', '临沧市', '楚雄彝族自治州', '红河哈尼族彝族自治州', '文山壮族苗族自治州', '西双版纳傣族自治州', '大理白族自治州', '德宏傣族景颇族自治州', '怒江傈僳族自治州', '迪庆藏族自治州'],
+            '西藏自治区': ['拉萨市', '日喀则市', '昌都市', '林芝市', '山南市', '那曲市', '阿里地区'],
+            '陕西省': ['西安市', '铜川市', '宝鸡市', '咸阳市', '渭南市', '延安市', '汉中市', '榆林市', '安康市', '商洛市'],
+            '甘肃省': ['兰州市', '嘉峪关市', '金昌市', '白银市', '天水市', '武威市', '张掖市', '平凉市', '酒泉市', '庆阳市', '定西市', '陇南市', '临夏回族自治州', '甘南藏族自治州'],
+            '青海省': ['西宁市', '海东市', '海北藏族自治州', '黄南藏族自治州', '海南藏族自治州', '果洛藏族自治州', '玉树藏族自治州', '海西蒙古族藏族自治州'],
+            '宁夏回族自治区': ['银川市', '石嘴山市', '吴忠市', '固原市', '中卫市'],
+            '新疆维吾尔自治区': ['乌鲁木齐市', '克拉玛依市', '吐鲁番市', '哈密市', '昌吉回族自治州', '博尔塔拉蒙古自治州', '巴音郭楞蒙古自治州', '阿克苏地区', '克孜勒苏柯尔克孜自治州', '喀什地区', '和田地区', '伊犁哈萨克自治州', '塔城地区', '阿勒泰地区', '石河子市'],
+            '香港特别行政区': ['中西区', '湾仔区', '东区', '南区', '油尖旺区', '深水埗区', '九龙城区', '黄大仙区', '观塘区', '荃湾区', '屯门区', '元朗区', '北区', '大埔区', '西贡区', '沙田区', '葵青区', '离岛区'],
+            '澳门特别行政区': ['花地玛堂区', '圣安多尼堂区', '大堂区', '望德堂区', '风顺堂区', '嘉模堂区', '圣方济各堂区', '路氹填海区'],
+            '台湾省': ['台北市', '新北市', '桃园市', '台中市', '台南市', '高雄市', '基隆市', '新竹市', '嘉义市']
+        };
+
+        const regionPickerDistrictsByCity = {
+            // 山西重点地市（完整收录）
+            '太原市': ['小店区', '迎泽区', '杏花岭区', '尖草坪区', '万柏林区', '晋源区', '清徐县', '阳曲县', '娄烦县', '古交市'],
+            '大同市': ['新荣区', '平城区', '云冈区', '云州区', '阳高县', '天镇县', '广灵县', '灵丘县', '浑源县', '左云县'],
+            '朔州市': ['朔城区', '平鲁区', '山阴县', '应县', '右玉县', '怀仁市'],
+            '忻州市': ['忻府区', '定襄县', '五台县', '代县', '繁峙县', '宁武县', '静乐县', '神池县', '五寨县', '岢岚县', '河曲县', '保德县', '偏关县', '原平市'],
+            '晋中市': ['榆次区', '太谷区', '榆社县', '左权县', '和顺县', '昔阳县', '寿阳县', '祁县', '平遥县', '灵石县', '介休市'],
+            '运城市': ['盐湖区', '临猗县', '万荣县', '闻喜县', '稷山县', '新绛县', '绛县', '垣曲县', '夏县', '平陆县', '芮城县', '永济市', '河津市'],
+            '临汾市': ['尧都区', '曲沃县', '翼城县', '襄汾县', '洪洞县', '古县', '安泽县', '浮山县', '吉县', '乡宁县', '大宁县', '隰县', '永和县', '蒲县', '汾西县', '侯马市', '霍州市'],
+            '吕梁市': ['离石区', '文水县', '交城县', '兴县', '临县', '柳林县', '石楼县', '岚县', '方山县', '中阳县', '交口县', '孝义市', '汾阳市'],
+            // 河北重点地市（完整收录）
+            '石家庄市': ['长安区', '桥西区', '新华区', '井陉矿区', '裕华区', '藁城区', '鹿泉区', '栾城区', '井陉县', '正定县', '行唐县', '灵寿县', '高邑县', '深泽县', '赞皇县', '无极县', '平山县', '元氏县', '赵县', '辛集市', '晋州市', '新乐市'],
+            '唐山市': ['路南区', '路北区', '古冶区', '开平区', '丰南区', '丰润区', '曹妃甸区', '滦南县', '乐亭县', '迁西县', '玉田县', '遵化市', '迁安市', '滦州市'],
+            '邯郸市': ['邯山区', '丛台区', '复兴区', '峰峰矿区', '肥乡区', '永年区', '临漳县', '成安县', '大名县', '涉县', '磁县', '邱县', '鸡泽县', '广平县', '馆陶县', '魏县', '曲周县', '武安市'],
+            '保定市': ['竞秀区', '莲池区', '满城区', '清苑区', '徐水区', '涞水县', '阜平县', '定兴县', '唐县', '高阳县', '容城县', '涞源县', '望都县', '安新县', '易县', '曲阳县', '蠡县', '顺平县', '博野县', '雄县', '涿州市', '定州市', '安国市', '高碑店市'],
+            '张家口市': ['桥东区', '桥西区', '宣化区', '下花园区', '万全区', '崇礼区', '张北县', '康保县', '沽源县', '尚义县', '蔚县', '阳原县', '怀安县', '怀来县', '涿鹿县', '赤城县'],
+            // 吉林重点地市（完整收录）
+            '长春市': ['南关区', '宽城区', '朝阳区', '二道区', '绿园区', '双阳区', '九台区', '农安县', '榆树市', '德惠市', '公主岭市'],
+            '吉林市': ['昌邑区', '龙潭区', '船营区', '丰满区', '永吉县', '蛟河市', '桦甸市', '舒兰市', '磐石市'],
+            '白城市': ['洮北区', '镇赉县', '通榆县', '洮南市', '大安市'],
+            // 湖南、广东、江苏、浙江、山东、四川、湖北、河南、广西、安徽重点地市
+            '长沙市': ['芙蓉区', '天心区', '岳麓区', '开福区', '雨花区', '望城区', '长沙县', '浏阳市', '宁乡市'],
+            '株洲市': ['荷塘区', '芦淞区', '石峰区', '天元区', '渌口区', '攸县', '茶陵县', '炎陵县', '醴陵市'],
+            '广州市': ['荔湾区', '越秀区', '海珠区', '天河区', '白云区', '黄埔区', '番禺区', '花都区', '南沙区', '从化区', '增城区'],
+            '深圳市': ['罗湖区', '福田区', '南山区', '宝安区', '龙岗区', '盐田区', '龙华区', '坪山区', '光明区'],
+            '东莞市': ['莞城街道', '南城街道', '东城街道', '万江街道', '石龙镇', '虎门镇', '中堂镇', '望牛墩镇', '麻涌镇', '石碣镇', '高埗镇', '洪梅镇', '道滘镇', '厚街镇', '沙田镇', '长安镇', '寮步镇', '大岭山镇', '大朗镇', '黄江镇', '樟木头镇', '凤岗镇', '塘厦镇', '谢岗镇', '清溪镇', '常平镇', '桥头镇', '横沥镇', '东坑镇', '企石镇', '石排镇', '茶山镇'],
+            '南京市': ['玄武区', '秦淮区', '建邺区', '鼓楼区', '浦口区', '栖霞区', '雨花台区', '江宁区', '六合区', '溧水区', '高淳区'],
+            '苏州市': ['虎丘区', '吴中区', '相城区', '姑苏区', '吴江区', '常熟市', '张家港市', '昆山市', '太仓市'],
+            '杭州市': ['上城区', '拱墅区', '西湖区', '滨江区', '萧山区', '余杭区', '临平区', '钱塘区', '富阳区', '临安区', '桐庐县', '淳安县', '建德市'],
+            '济南市': ['历下区', '市中区', '槐荫区', '天桥区', '历城区', '长清区', '章丘区', '济阳区', '莱芜区', '钢城区', '平阴县', '商河县'],
+            '青岛市': ['市南区', '市北区', '黄岛区', '崂山区', '李沧区', '城阳区', '即墨区', '胶州市', '平度市', '莱西市'],
+            '郑州市': ['中原区', '二七区', '管城回族区', '金水区', '上街区', '惠济区', '中牟县', '巩义市', '荥阳市', '新密市', '新郑市', '登封市'],
+            '武汉市': ['江岸区', '江汉区', '硚口区', '汉阳区', '武昌区', '青山区', '洪山区', '东西湖区', '汉南区', '蔡甸区', '江夏区', '黄陂区', '新洲区'],
+            '成都市': ['锦江区', '青羊区', '金牛区', '武侯区', '成华区', '龙泉驿区', '青白江区', '新都区', '温江区', '双流区', '郫都区', '新津区', '金堂县', '大邑县', '蒲江县', '都江堰市', '彭州市', '邛崃市', '崇州市', '简阳市'],
+            '南宁市': ['兴宁区', '青秀区', '江南区', '西乡塘区', '良庆区', '邕宁区', '武鸣区', '隆安县', '马山县', '上林县', '宾阳县', '横州市'],
+            '芜湖市': ['镜湖区', '弋江区', '鸠江区', '三山区', '湾沚区', '繁昌区', '南陵县', '无为市'],
+            '西安市': ['新城区', '碑林区', '莲湖区', '灞桥区', '未央区', '雁塔区', '阎良区', '临潼区', '长安区', '高陵区', '鄠邑区', '蓝田县', '周至县']
+        };
+
+        const regionPickerBuiltinTowns = {
+            '山西省|朔州市|平鲁区': ['井坪镇', '凤凰城镇', '白堂乡', '陶村乡', '下水头乡', '双碾乡', '阻虎乡', '高石庄乡', '西水界乡', '下面高乡', '向阳堡乡', '榆岭乡'],
+            '山西省|朔州市|朔城区': ['北城街道', '南城街道', '神头街道', '北旺庄街道', '神头镇', '利民镇', '下团堡乡', '小平易乡', '滋润乡', '福善庄乡', '南榆林乡', '贾庄乡', '沙塄河乡', '窑子头乡', '张蔡庄乡'],
+            '山西省|忻州市|原平市': ['北城街道', '南城街道', '吉祥街道', '新原街道', '轩岗镇', '苏龙口镇', '崞阳镇', '大牛店镇', '闫庄镇', '长梁沟镇', '云水镇', '王家庄乡', '子干乡', '中阳乡', '沿沟乡', '大林乡', '西镇乡', '解村乡', '段家堡乡'],
+            '河北省|邯郸市|武安市': ['武安镇', '康二城镇', '午汲镇', '磁山镇', '伯延镇', '淑村镇', '大同镇', '邑城镇', '矿山镇', '贺进镇', '阳邑镇', '徘徊镇', '冶陶镇', '上团城乡', '北安庄乡', '北安乐乡', '西土山乡', '西寺庄乡', '活水乡', '石洞乡', '管陶乡', '马家庄乡'],
+            '河北省|张家口市|怀来县': ['沙城镇', '北辛堡镇', '存瑞镇', '东花园镇', '官厅镇', '桑园镇', '新保安镇', '西八里镇', '小南辛堡镇', '大黄庄镇', '土木镇', '狼山乡', '鸡鸣驿乡', '东八里乡', '瑞云观乡', '孙庄子乡', '王家楼回族乡'],
+            '河北省|保定市|满城区': ['惠阳街道', '满城镇', '大册营镇', '神星镇', '南韩村镇', '方顺桥镇', '于家庄镇', '要庄乡', '白龙乡', '石井乡', '坨南乡', '刘家台乡'],
+            '吉林省|白城市|大安市': ['慧阳街道', '临江街道', '长虹街道', '锦华街道', '安北街道', '月亮泡镇', '安广镇', '丰收镇', '新平安镇', '两家子镇', '舍力镇', '大岗子镇', '叉干镇', '龙沼镇', '太山镇', '四棵树乡', '联合乡', '乐胜乡', '大赉乡', '红岗子乡', '烧锅镇乡', '海坨乡', '新艾里蒙古族乡'],
+            '湖南省|株洲市|天元区': ['嵩山路街道', '泰山路街道', '栗雨街道', '马家河街道', '群丰镇', '雷打石镇', '三门镇'],
+            '湖南省|株洲市|醴陵市': ['阳三石街道', '仙岳山街道', '国瓷街道', '来龙门街道', '长庆街道', '白兔潭镇', '浦口镇', '王仙镇', '泗汾镇', '沈潭镇', '船湾镇', '均楚镇', '东富镇', '石亭镇', '孙家湾镇', '官庄镇', '嘉树镇', '板杉镇', '沩山镇', '枫林镇', '李畋镇', '明月镇', '左权镇', '茶山镇'],
+            '广西壮族自治区|南宁市|青秀区': ['新竹街道', '中山街道', '建政街道', '南湖街道', '津头街道', '刘圩镇', '南阳镇', '伶俐镇', '长塘镇']
+        };
+
+        const REGION_PICKER_TOWN_CACHE_KEY = 'regionPicker_town_cache';
+        const regionPickerState = {
+            open: false,
+            level: 1, // 1: 省, 2: 市, 3: 区县, 4: 乡镇/街道
+            province: '',
+            city: '',
+            district: '',
+            town: '',
+            loadingTowns: false
+        };
+
+        function regionPickerGetTownCache() {
+            try {
+                const raw = localStorage.getItem(REGION_PICKER_TOWN_CACHE_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function regionPickerSaveTownCache(cacheObj) {
+            try {
+                localStorage.setItem(REGION_PICKER_TOWN_CACHE_KEY, JSON.stringify(cacheObj));
+            } catch (e) {}
+        }
+
+        function regionPickerIsDirectMunicipality(prov) {
+            return ['北京市', '天津市', '上海市', '重庆市', '香港特别行政区', '澳门特别行政区'].includes(prov);
+        }
+
+        function regionPickerSyncInput(closeAfter = false) {
+            const input = document.getElementById('branch-query-city');
+            if (!input) return;
+            const parts = [];
+            if (regionPickerState.province) parts.push(regionPickerState.province);
+            if (regionPickerState.city && regionPickerState.city !== regionPickerState.province) {
+                parts.push(regionPickerState.city);
+            }
+            if (regionPickerState.district) parts.push(regionPickerState.district);
+            if (regionPickerState.town) parts.push(regionPickerState.town);
+            input.value = parts.join(' ');
+            if (closeAfter) {
+                regionPickerClose();
+                if (parts.length > 0) {
+                    showToast(`📍 已选择地区：${parts.join(' ')}`);
+                }
+            }
+        }
+
+        function regionPickerToggle(evt) {
+            if (evt) evt.stopPropagation();
+            const panel = document.getElementById('regionPickerPanel');
+            if (!panel) return;
+            regionPickerState.open = !regionPickerState.open;
+            panel.classList.toggle('hidden', !regionPickerState.open);
+            if (regionPickerState.open) {
+                const filterInput = document.getElementById('regionPickerFilterInput');
+                if (filterInput) filterInput.value = '';
+                regionPickerRenderAll();
+            }
+        }
+
+        function regionPickerClose() {
+            const panel = document.getElementById('regionPickerPanel');
+            regionPickerState.open = false;
+            if (panel) panel.classList.add('hidden');
+        }
+
+        function regionPickerConfirmCurrent() {
+            regionPickerSyncInput(true);
+        }
+
+        function regionPickerReset(silent = false) {
+            regionPickerState.level = 1;
+            regionPickerState.province = '';
+            regionPickerState.city = '';
+            regionPickerState.district = '';
+            regionPickerState.town = '';
+            regionPickerState.loadingTowns = false;
+            const filterInput = document.getElementById('regionPickerFilterInput');
+            if (filterInput) filterInput.value = '';
+            if (!silent) {
+                const input = document.getElementById('branch-query-city');
+                if (input) input.value = '';
+            }
+            if (regionPickerState.open) {
+                regionPickerRenderAll();
+            }
+        }
+
+        function regionPickerGoLevel(lvl) {
+            regionPickerState.level = lvl;
+            if (lvl <= 1) {
+                regionPickerState.city = '';
+                regionPickerState.district = '';
+                regionPickerState.town = '';
+            } else if (lvl === 2) {
+                regionPickerState.district = '';
+                regionPickerState.town = '';
+            } else if (lvl === 3) {
+                regionPickerState.town = '';
+            }
+            const filterInput = document.getElementById('regionPickerFilterInput');
+            if (filterInput) filterInput.value = '';
+            regionPickerRenderAll();
+        }
+
+        function regionPickerRenderBreadcrumb() {
+            const bc = document.getElementById('regionPickerBreadcrumb');
+            if (!bc) return;
+            const isDirect = regionPickerIsDirectMunicipality(regionPickerState.province);
+            const steps = [
+                { lvl: 1, label: regionPickerState.province || '1.选择省份', active: regionPickerState.level === 1, enabled: true },
+                { lvl: 2, label: regionPickerState.city || (isDirect ? '2.选择辖区' : '2.选择地级市'), active: regionPickerState.level === 2, enabled: Boolean(regionPickerState.province) }
+            ];
+            if (!isDirect) {
+                steps.push({ lvl: 3, label: regionPickerState.district || '3.选择区县', active: regionPickerState.level === 3, enabled: Boolean(regionPickerState.city) });
+                steps.push({ lvl: 4, label: regionPickerState.town || '4.乡镇/街道', active: regionPickerState.level === 4, enabled: Boolean(regionPickerState.district) });
+            } else {
+                steps.push({ lvl: 4, label: regionPickerState.town || '3.乡镇/街道', active: regionPickerState.level === 4, enabled: Boolean(regionPickerState.city) });
+            }
+
+            bc.innerHTML = steps.map((s, idx) => {
+                const sep = idx > 0 ? `<span class="text-[#C7C7CC]">/</span>` : '';
+                const cls = s.active
+                    ? 'font-bold text-rose-700 bg-white px-2 py-0.5 rounded-lg shadow-2xs cursor-pointer'
+                    : (s.enabled ? 'text-[#1D1D1F] hover:text-rose-600 px-1.5 py-0.5 cursor-pointer' : 'text-[#AEAEB2] px-1.5 py-0.5 cursor-not-allowed');
+                const onclickAttr = s.enabled ? `onclick="regionPickerGoLevel(${s.lvl})"` : '';
+                return `${sep}<span ${onclickAttr} class="${cls}">${escapeHtml(s.label)}</span>`;
+            }).join('');
+        }
+
+        function regionPickerRenderAll() {
+            regionPickerRenderBreadcrumb();
+            regionPickerRenderList();
+        }
+
+        function regionPickerRenderList() {
+            const container = document.getElementById('regionPickerListContainer');
+            const footer = document.getElementById('regionPickerFooterBar');
+            if (!container || !footer) return;
+
+            const kw = (document.getElementById('regionPickerFilterInput')?.value || '').trim().toLowerCase();
+            const lvl = regionPickerState.level;
+
+            if (lvl === 1) {
+                const list = regionPickerProvinces.filter(p => !kw || p.toLowerCase().includes(kw));
+                container.className = 'max-h-52 overflow-y-auto pr-1 grid grid-cols-3 sm:grid-cols-4 gap-1.5';
+                container.innerHTML = list.map(prov => {
+                    const active = prov === regionPickerState.province;
+                    return `<button type="button" onclick="regionPickerSelectProvince('${escapeHtml(prov)}')" class="px-2 py-1.5 rounded-xl text-[11px] text-left truncate cursor-pointer transition ${active ? 'bg-rose-600 text-white font-semibold' : 'bg-[#F5F5F7] hover:bg-rose-50 text-[#1D1D1F]'}">${escapeHtml(prov)}</button>`;
+                }).join('') || `<div class="col-span-full text-center py-3 text-[11px] text-[#86868B]">未匹配到省份</div>`;
+                footer.innerHTML = `<span>全国 34 个省级行政区离线内置</span><span>点击任意省份进入下一级</span>`;
+                return;
+            }
+
+            if (lvl === 2) {
+                const rawCities = regionPickerCitiesByProv[regionPickerState.province] || [];
+                const list = rawCities.filter(c => !kw || c.toLowerCase().includes(kw));
+                container.className = 'max-h-52 overflow-y-auto pr-1 grid grid-cols-3 sm:grid-cols-4 gap-1.5';
+                container.innerHTML = list.map(city => {
+                    const active = city === regionPickerState.city;
+                    return `<button type="button" onclick="regionPickerSelectCity('${escapeHtml(city)}')" class="px-2 py-1.5 rounded-xl text-[11px] text-left truncate cursor-pointer transition ${active ? 'bg-rose-600 text-white font-semibold' : 'bg-[#F5F5F7] hover:bg-rose-50 text-[#1D1D1F]'}">${escapeHtml(city)}</button>`;
+                }).join('') || `<div class="col-span-full text-center py-3 text-[11px] text-[#86868B]">未匹配到城市/辖区</div>`;
+                footer.innerHTML = `<span>当前：${escapeHtml(regionPickerState.province)}（共 ${rawCities.length} 个）</span><button type="button" onclick="regionPickerConfirmCurrent()" class="text-rose-600 font-semibold hover:underline cursor-pointer">仅选到省级并关闭</button>`;
+                return;
+            }
+
+            if (lvl === 3) {
+                const rawDistricts = regionPickerDistrictsByCity[regionPickerState.city] || [];
+                const list = rawDistricts.filter(d => !kw || d.toLowerCase().includes(kw));
+                container.className = 'max-h-52 overflow-y-auto pr-1 grid grid-cols-3 sm:grid-cols-4 gap-1.5';
+                if (rawDistricts.length > 0) {
+                    container.innerHTML = list.map(dist => {
+                        const active = dist === regionPickerState.district;
+                        return `<button type="button" onclick="regionPickerSelectDistrict('${escapeHtml(dist)}')" class="px-2 py-1.5 rounded-xl text-[11px] text-left truncate cursor-pointer transition ${active ? 'bg-rose-600 text-white font-semibold' : 'bg-[#F5F5F7] hover:bg-rose-50 text-[#1D1D1F]'}">${escapeHtml(dist)}</button>`;
+                    }).join('') || `<div class="col-span-full text-center py-3 text-[11px] text-[#86868B]">未匹配到区县</div>`;
+                } else {
+                    container.className = 'max-h-52 overflow-y-auto pr-1 space-y-2';
+                    container.innerHTML = `
+                        <div class="p-2.5 rounded-xl bg-[#F5F5F7] text-[11px] text-[#3A3A3C] space-y-2">
+                            <div>当前城市【${escapeHtml(regionPickerState.city)}】暂无预置区县字典，可直接输入区县名进入乡镇级，或直接确定到市级：</div>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="regionPickerManualDistrictInput" placeholder="输入区/县/县级市名称..." class="flex-1 px-2.5 py-1 rounded-lg bg-white border border-[#E5E5EA] text-[11px] focus:outline-none focus:border-rose-500">
+                                <button type="button" onclick="regionPickerApplyManualDistrict()" class="gold-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">确定区县</button>
+                            </div>
+                        </div>`;
+                }
+                footer.innerHTML = `<span>当前：${escapeHtml(regionPickerState.province)} ${escapeHtml(regionPickerState.city)}</span><button type="button" onclick="regionPickerConfirmCurrent()" class="text-rose-600 font-semibold hover:underline cursor-pointer">仅选到市级并关闭</button>`;
+                return;
+            }
+
+            if (lvl === 4) {
+                const isDirect = regionPickerIsDirectMunicipality(regionPickerState.province);
+                const targetDistrict = isDirect ? regionPickerState.city : regionPickerState.district;
+                const cacheKey = isDirect
+                    ? `${regionPickerState.province}|${regionPickerState.city}`
+                    : `${regionPickerState.province}|${regionPickerState.city}|${regionPickerState.district}`;
+
+                if (regionPickerState.loadingTowns) {
+                    container.className = 'py-6 text-center text-[11px] text-rose-700 font-medium';
+                    container.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>正在按需加载【${escapeHtml(targetDistrict)}】下属乡镇/街道列表...`;
+                    footer.innerHTML = `<span>加载完成后自动写入本地缓存</span><span></span>`;
+                    return;
+                }
+
+                const cachedMap = regionPickerGetTownCache();
+                const towns = regionPickerBuiltinTowns[cacheKey] || cachedMap[cacheKey] || [];
+                const filteredTowns = towns.filter(t => !kw || t.toLowerCase().includes(kw));
+
+                if (towns.length > 0) {
+                    container.className = 'max-h-52 overflow-y-auto pr-1 grid grid-cols-3 sm:grid-cols-4 gap-1.5';
+                    container.innerHTML = filteredTowns.map(town => {
+                        const active = town === regionPickerState.town;
+                        return `<button type="button" onclick="regionPickerSelectTown('${escapeHtml(town)}')" class="px-2 py-1.5 rounded-xl text-[11px] text-left truncate cursor-pointer transition ${active ? 'bg-rose-600 text-white font-semibold' : 'bg-[#F5F5F7] hover:bg-rose-50 text-[#1D1D1F]'}">${escapeHtml(town)}</button>`;
+                    }).join('') || `<div class="col-span-full text-center py-3 text-[11px] text-[#86868B]">未匹配到乡镇/街道</div>`;
+                } else {
+                    container.className = 'space-y-2';
+                    container.innerHTML = `
+                        <div class="p-2.5 rounded-xl bg-[#F5F5F7] text-[11px] text-[#3A3A3C] space-y-2">
+                            <div>离线模式可直接选择到【${escapeHtml(targetDistrict)}】，或在下方手动补充乡镇/街道名称（补充后自动缓存）：</div>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="regionPickerManualTownInput" placeholder="输入乡镇或街道名（如：井坪镇）..." class="flex-1 px-2.5 py-1 rounded-lg bg-white border border-[#E5E5EA] text-[11px] focus:outline-none focus:border-rose-500">
+                                <button type="button" onclick="regionPickerApplyManualTown()" class="gold-btn px-2.5 py-1 rounded-lg text-[11px] cursor-pointer">填入并关闭</button>
+                            </div>
+                        </div>`;
+                }
+                footer.innerHTML = `<span>已自动回填至区县级</span><button type="button" onclick="regionPickerConfirmCurrent()" class="text-rose-600 font-semibold hover:underline cursor-pointer">跳过乡镇，直接完成</button>`;
+            }
+        }
+
+        function regionPickerSelectProvince(prov) {
+            regionPickerState.province = prov;
+            regionPickerState.city = '';
+            regionPickerState.district = '';
+            regionPickerState.town = '';
+            regionPickerState.level = 2;
+            const filterInput = document.getElementById('regionPickerFilterInput');
+            if (filterInput) filterInput.value = '';
+            regionPickerSyncInput(false);
+            regionPickerRenderAll();
+        }
+
+        function regionPickerSelectCity(city) {
+            regionPickerState.city = city;
+            regionPickerState.district = '';
+            regionPickerState.town = '';
+            const filterInput = document.getElementById('regionPickerFilterInput');
+            if (filterInput) filterInput.value = '';
+            regionPickerSyncInput(false);
+
+            if (regionPickerIsDirectMunicipality(regionPickerState.province)) {
+                regionPickerState.level = 4;
+                regionPickerLoadTownsForCurrent();
+            } else {
+                regionPickerState.level = 3;
+                regionPickerRenderAll();
+            }
+        }
+
+        function regionPickerSelectDistrict(dist) {
+            regionPickerState.district = dist;
+            regionPickerState.town = '';
+            regionPickerState.level = 4;
+            const filterInput = document.getElementById('regionPickerFilterInput');
+            if (filterInput) filterInput.value = '';
+            regionPickerSyncInput(false);
+            regionPickerLoadTownsForCurrent();
+        }
+
+        function regionPickerApplyManualDistrict() {
+            const inp = document.getElementById('regionPickerManualDistrictInput');
+            const val = (inp?.value || '').trim();
+            if (!val) {
+                showToast('请输入区县名称', 'error');
+                return;
+            }
+            regionPickerSelectDistrict(val);
+        }
+
+        function regionPickerSelectTown(town) {
+            regionPickerState.town = town;
+            regionPickerSyncInput(true);
+        }
+
+        function regionPickerApplyManualTown() {
+            const inp = document.getElementById('regionPickerManualTownInput');
+            const val = (inp?.value || '').trim();
+            if (!val) {
+                regionPickerConfirmCurrent();
+                return;
+            }
+            const isDirect = regionPickerIsDirectMunicipality(regionPickerState.province);
+            const cacheKey = isDirect
+                ? `${regionPickerState.province}|${regionPickerState.city}`
+                : `${regionPickerState.province}|${regionPickerState.city}|${regionPickerState.district}`;
+            const cachedMap = regionPickerGetTownCache();
+            const existing = Array.isArray(cachedMap[cacheKey]) ? cachedMap[cacheKey] : [];
+            if (!existing.includes(val)) {
+                cachedMap[cacheKey] = [val, ...existing];
+                regionPickerSaveTownCache(cachedMap);
+            }
+            regionPickerSelectTown(val);
+        }
+
+        async function regionPickerLoadTownsForCurrent() {
+            const isDirect = regionPickerIsDirectMunicipality(regionPickerState.province);
+            const cacheKey = isDirect
+                ? `${regionPickerState.province}|${regionPickerState.city}`
+                : `${regionPickerState.province}|${regionPickerState.city}|${regionPickerState.district}`;
+            const cachedMap = regionPickerGetTownCache();
+
+            if (regionPickerBuiltinTowns[cacheKey] || (Array.isArray(cachedMap[cacheKey]) && cachedMap[cacheKey].length > 0)) {
+                regionPickerState.loadingTowns = false;
+                regionPickerRenderAll();
+                return;
+            }
+
+            // 读取全局/兼容 API 配置，若无 Key 则不阻塞，直接进入离线/手动补充视图
+            let apiKey = '';
+            let baseUrl = '';
+            let model = '';
+            try {
+                const rawGlobal = localStorage.getItem('DAYIWIN_GLOBAL_API_CONFIG');
+                if (rawGlobal) {
+                    const parsed = JSON.parse(rawGlobal);
+                    apiKey = (parsed.apiKey || '').trim();
+                    baseUrl = (parsed.baseUrl || '').trim().replace(/\/+$/, '');
+                    model = (parsed.model || '').trim();
+                }
+            } catch (e) {}
+            if (!apiKey) {
+                apiKey = (localStorage.getItem('haolong_dayion_gemini_key') || localStorage.getItem('dayi_gemini_key') || '').trim();
+            }
+            if (!baseUrl) {
+                baseUrl = (localStorage.getItem('dayi_gemini_api_base') || '').trim().replace(/\/+$/, '');
+            }
+
+            if (!apiKey) {
+                regionPickerState.loadingTowns = false;
+                regionPickerRenderAll();
+                return;
+            }
+
+            regionPickerState.loadingTowns = true;
+            regionPickerRenderAll();
+
+            const fullRegion = isDirect
+                ? `${regionPickerState.province} ${regionPickerState.city}`
+                : `${regionPickerState.province} ${regionPickerState.city} ${regionPickerState.district}`;
+
+            const prompt = `请列出中国行政区划【${fullRegion}】下辖的全部乡镇、街道或民族乡标准行政名称，只返回纯 JSON 字符串数组（例如 ["井坪镇","凤凰城镇","白堂乡"]），不要输出任何额外说明文字。`;
+
+            try {
+                const isOpenRouter = apiKey.startsWith('sk-or-') || baseUrl.includes('openrouter.ai');
+                let rawText = '[]';
+                if (isOpenRouter) {
+                    let endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+                    if (baseUrl) {
+                        if (baseUrl.endsWith('/chat/completions')) endpoint = baseUrl;
+                        else if (baseUrl.endsWith('/v1')) endpoint = `${baseUrl}/chat/completions`;
+                        else endpoint = `${baseUrl}/api/v1/chat/completions`;
+                    }
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`,
+                            'HTTP-Referer': window.location.origin || 'https://dayiwin.local',
+                            'X-Title': 'Haolong DAYIWIN Region Picker'
+                        },
+                        body: JSON.stringify({
+                            model: model || 'google/gemini-2.5-flash',
+                            temperature: 0.1,
+                            messages: [{ role: 'user', content: prompt }]
+                        })
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        rawText = data.choices?.[0]?.message?.content || '[]';
+                    }
+                } else {
+                    const host = baseUrl || 'https://generativelanguage.googleapis.com';
+                    const targetModel = model || 'gemini-2.5-flash';
+                    const res = await fetch(`${host}/v1beta/models/${targetModel}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                            generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+                        })
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+                    }
+                }
+
+                const cleaned = String(rawText || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                const match = cleaned.match(/\[[\s\S]*\]/);
+                const parsedArr = JSON.parse(match ? match[0] : cleaned);
+                if (Array.isArray(parsedArr) && parsedArr.length > 0) {
+                    const townNames = parsedArr.map(x => String(x || '').trim()).filter(Boolean);
+                    if (townNames.length > 0) {
+                        cachedMap[cacheKey] = townNames;
+                        regionPickerSaveTownCache(cachedMap);
+                    }
+                }
+            } catch (e) {
+                // 静默降级为离线手动补充模式
+            } finally {
+                regionPickerState.loadingTowns = false;
+                regionPickerRenderAll();
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('regionPickerWrapper');
+            if (regionPickerState.open && wrapper && !wrapper.contains(e.target)) {
+                regionPickerClose();
+            }
+        });
+
+        // =========================================================================
+        // 11. 顶部导航栏在线行号库 (https://hibank.zzz.moe/) 嵌入与快捷联动（hibankEmbed 隔离）
+        // =========================================================================
+        const hibankEmbedTargetUrl = 'https://hibank.zzz.moe/';
+        const hibankEmbedState = {
+            open: false,
+            loaded: false
+        };
+
+        function hibankEmbedSyncKeywordToClipboard() {
+            const bankVal = (document.getElementById('branch-query-bank')?.value || '').trim();
+            const cityVal = (document.getElementById('branch-query-city')?.value || '').trim();
+            const kwVal = (document.getElementById('branch-query-keyword')?.value || '').trim();
+            const combined = [bankVal, cityVal, kwVal].filter(Boolean).join(' ');
+            if (combined) {
+                copyTextPure(combined);
+                showToast(`🌐 已自动复制查询关键词【${combined}】，可在 hibank 中直接粘贴检索`);
+            }
+        }
+
+        function hibankEmbedTogglePanel() {
+            const panel = document.getElementById('hibankEmbedPanel');
+            const chevron = document.getElementById('hibankEmbedChevronIcon');
+            const iframe = document.getElementById('hibankEmbedIframe');
+            if (!panel) return;
+
+            hibankEmbedState.open = !hibankEmbedState.open;
+            panel.classList.toggle('hidden', !hibankEmbedState.open);
+            if (chevron) {
+                chevron.style.transform = hibankEmbedState.open ? 'rotate(180deg)' : 'rotate(0deg)';
+            }
+
+            if (hibankEmbedState.open) {
+                if (iframe && !hibankEmbedState.loaded) {
+                    iframe.src = hibankEmbedTargetUrl;
+                    hibankEmbedState.loaded = true;
+                }
+                hibankEmbedSyncKeywordToClipboard();
+            }
+        }
+
+        function hibankEmbedClosePanel() {
+            const panel = document.getElementById('hibankEmbedPanel');
+            const chevron = document.getElementById('hibankEmbedChevronIcon');
+            hibankEmbedState.open = false;
+            if (panel) panel.classList.add('hidden');
+            if (chevron) chevron.style.transform = 'rotate(0deg)';
+        }
+
+        function hibankEmbedReloadFrame() {
+            const iframe = document.getElementById('hibankEmbedIframe');
+            if (iframe) {
+                iframe.src = hibankEmbedTargetUrl;
+                hibankEmbedState.loaded = true;
+                showToast('正在重新加载在线行号库 (hibank)...');
+            }
+        }
+
+        function hibankEmbedOpenExternal() {
+            hibankEmbedSyncKeywordToClipboard();
+            window.open(hibankEmbedTargetUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        window.addEventListener('focus', () => {
+            syncApiKeyFromStorage();
+            updateFavAndCacheBadges();
+        });
+    </script>
+</body>
+</html>
