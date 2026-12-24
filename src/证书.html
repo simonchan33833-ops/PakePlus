@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>国家级公益荣誉证书高定设计系统</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 引入中文字体增强与衬线体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700;900&family=Zhi+Mang+Xing&display=swap" rel="stylesheet">
+  <!-- 引入现代零偏移截图引擎：modern-screenshot 与 html-to-image -->
+  <script src="https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.0/dist/index.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+
+  <style>
+    /* 核心中文字体栈定义：兼顾本地系统正统公文字体与Web云端思源宋体 */
+    .font-zhongsong {
+      font-family: "STZhongsong", "华文中宋", "Noto Serif SC", "SimSun", "宋体", serif;
+    }
+    .font-fangsong {
+      font-family: "FangSong", "仿宋", "STFangsong", "华文仿宋", "Noto Serif SC", serif;
+    }
+    .font-kaiti {
+      font-family: "KaiTi", "楷体", "STKaiti", "华文楷体", "Noto Serif SC", serif;
+    }
+    .font-seal {
+      font-family: "STZhongsong", "SimSun", "Noto Serif SC", serif;
+    }
+
+    /* 证书固定标准 A4 横版高清画布尺寸 (1123px x 794px) */
+    #certificate-canvas {
+      width: 1123px;
+      height: 794px;
+      transform-origin: center center;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(212, 175, 55, 0.3);
+      user-select: none;
+    }
+
+    /* 证书可编辑文本悬浮提示 */
+    [contenteditable="true"] {
+      outline: none;
+      transition: all 0.2s ease;
+      border-radius: 4px;
+      cursor: text;
+      user-select: text;
+    }
+    [contenteditable="true"]:hover {
+      background-color: rgba(212, 175, 55, 0.12);
+      box-shadow: 0 0 0 1px rgba(184, 134, 11, 0.4);
+    }
+    [contenteditable="true"]:focus {
+      background-color: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 0 2px #b91c1c;
+    }
+
+    /* 主题1：国风盛典·丹红鎏金 (默认外框红丝绒锦缎) */
+    .theme-crimson {
+      background: radial-gradient(circle at 50% 35%, #a8071a 0%, #820014 55%, #5c0011 100%);
+    }
+    /* 主题2：庄重政务·金框防伪 */
+    .theme-gold {
+      background: linear-gradient(135deg, #c59b27 0%, #f3e5ab 25%, #b38728 50%, #fbf5b7 75%, #9a6f1a 100%);
+    }
+    /* 主题3：荣耀华章·深红国礼 */
+    .theme-imperial {
+      background: radial-gradient(circle at 50% 50%, #780614 0%, #4a020a 70%, #2b0004 100%);
+    }
+
+    /* 钞券级防伪宣纸内芯底纹 */
+    .certificate-paper {
+      background-color: #fffdf7;
+      background-image: 
+        radial-gradient(circle at 50% 45%, rgba(255, 253, 248, 0.94) 0%, rgba(248, 241, 224, 0.97) 75%, rgba(239, 227, 198, 1) 100%);
+    }
+
+    /* 3D 烫金浮雕大标题特效（不使用易引发偏移的 background-clip，采用原生色彩+多层描金投影，确保所有截图引擎100%零偏移） */
+    .title-emboss-red {
+      color: #990000;
+      text-shadow: 
+        0px 1px 0px #fffdf7,
+        0px 2px 0px #d4af37,
+        0px 3px 5px rgba(139, 0, 0, 0.28),
+        0px 0px 18px rgba(212, 175, 55, 0.35);
+      letter-spacing: 0.36em;
+      padding-left: 0.36em; /* 视觉居中补偿 */
+    }
+
+    .title-emboss-gold {
+      color: #b38728;
+      text-shadow:
+        0px 1px 0px #fff9db,
+        0px 2px 0px #8b6508,
+        0px 3px 6px rgba(92, 0, 17, 0.28);
+      letter-spacing: 0.36em;
+      padding-left: 0.36em;
+    }
+
+    /* 荣誉称号高亮样式 */
+    .award-title-highlight {
+      color: #990000;
+      text-shadow: 0 1px 0 #f3e5ab, 0 2px 6px rgba(168, 7, 26, 0.18);
+    }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #18181b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #52525b;
+    }
+
+    /* 打印模式：隐藏侧边栏和顶栏，完整铺满A4横版 */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 0;
+      }
+      body {
+        background: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #control-sidebar, #top-toolbar, #zoom-controls, #toast-msg {
+        display: none !important;
+      }
+      #preview-area {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: none !important;
+      }
+      #certificate-wrapper {
+        transform: scale(1) !important;
+      }
+      #certificate-canvas {
+        box-shadow: none !important;
+        width: 297mm !important;
+        height: 210mm !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 h-screen w-screen overflow-hidden flex flex-col select-none">
+
+  <!-- 全局 SVG 滤镜与复用图案定义 -->
+  <svg width="0" height="0" class="absolute pointer-events-none">
+    <defs>
+      <!-- 仿真印章印泥斑驳滤镜 -->
+      <filter id="seal-roughness" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="4" seed="8" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="displaced" />
+        <!-- 模拟印泥细微断墨纹理 -->
+        <feTurbulence type="turbulence" baseFrequency="0.18" numOctaves="2" seed="3" result="inkSpeckle" />
+        <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 6 -2.1" in="inkSpeckle" result="mask" />
+        <feComposite in="displaced" in2="mask" operator="in" />
+      </filter>
+
+      <!-- 金属鎏金渐变 -->
+      <linearGradient id="gold-metallic" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#B38728" />
+        <stop offset="20%" stop-color="#FBF5B7" />
+        <stop offset="40%" stop-color="#D4AF37" />
+        <stop offset="60%" stop-color="#FFF3B0" />
+        <stop offset="80%" stop-color="#C59B27" />
+        <stop offset="100%" stop-color="#8B6508" />
+      </linearGradient>
+
+      <linearGradient id="gold-warm" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#F7E594" />
+        <stop offset="50%" stop-color="#D4AF37" />
+        <stop offset="100%" stop-color="#9A7115" />
+      </linearGradient>
+
+      <linearGradient id="crimson-gold" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#D91616" />
+        <stop offset="100%" stop-color="#8B0000" />
+      </linearGradient>
+
+      <!-- 防伪团花底纹图案 (Guilloche Security Pattern) -->
+      <pattern id="guilloche-pattern" width="60" height="60" patternUnits="userSpaceOnUse">
+        <path d="M30 0 C45 15, 45 45, 30 60 C15 45, 15 15, 30 0 Z" fill="none" stroke="#c8a04b" stroke-width="0.45" stroke-opacity="0.22"/>
+        <path d="M0 30 C15 45, 45 45, 60 30 C45 15, 15 15, 0 30 Z" fill="none" stroke="#c8a04b" stroke-width="0.45" stroke-opacity="0.22"/>
+        <circle cx="30" cy="30" r="18" fill="none" stroke="#c8a04b" stroke-width="0.35" stroke-opacity="0.18" stroke-dasharray="2,2"/>
+        <circle cx="30" cy="30" r="4" fill="none" stroke="#c8a04b" stroke-width="0.4" stroke-opacity="0.25"/>
+      </pattern>
+
+      <!-- 外框锦缎暗纹 -->
+      <pattern id="brocade-pattern" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M20 4 L36 20 L20 36 L4 20 Z" fill="none" stroke="#d4af37" stroke-width="0.5" stroke-opacity="0.14"/>
+        <path d="M20 10 L30 20 L20 30 L10 20 Z" fill="none" stroke="#d4af37" stroke-width="0.4" stroke-opacity="0.1"/>
+        <circle cx="20" cy="20" r="2" fill="#d4af37" fill-opacity="0.12"/>
+      </pattern>
+
+      <!-- 中式传统万字回纹角花组件 -->
+      <g id="corner-ornament">
+        <!-- 外直角金线 -->
+        <path d="M 0 0 L 115 0 L 115 6 L 6 6 L 6 115 L 0 115 Z" fill="url(#gold-metallic)"/>
+        <!-- 内层回纹结构 -->
+        <path d="M 12 12 L 88 12 L 88 28 L 72 28 L 72 20 L 20 20 L 20 72 L 28 72 L 28 88 L 12 88 Z" fill="url(#gold-metallic)"/>
+        <path d="M 28 28 L 62 28 L 62 44 L 46 44 L 46 36 L 36 36 L 36 46 L 44 46 L 44 62 L 28 62 Z" fill="url(#gold-metallic)"/>
+        <!-- 祥云卷草纹装饰线 -->
+        <path d="M 94 12 L 135 12 L 135 15 L 94 15 Z" fill="url(#gold-metallic)"/>
+        <path d="M 12 94 L 12 135 L 15 135 L 15 94 Z" fill="url(#gold-metallic)"/>
+        <!-- 精致角珠 -->
+        <rect x="49" y="49" width="10" height="10" fill="url(#gold-metallic)" transform="rotate(45 54 54)"/>
+      </g>
+    </defs>
+  </svg>
+
+  <!-- 顶部导航与导出栏 -->
+  <header id="top-toolbar" class="h-14 bg-zinc-900/95 border-b border-zinc-800 px-5 flex items-center justify-between z-20 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-red-700 to-amber-600 flex items-center justify-center shadow-inner border border-amber-400/30">
+        <svg class="w-5 h-5 text-amber-200" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-sm font-bold tracking-wider text-amber-100 flex items-center gap-2">
+          国家级公益荣誉证书·高定视觉工作台
+          <span class="text-[11px] font-normal px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">原生SVG零偏移引擎</span>
+        </h1>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <!-- 导出引擎与清晰度选择 -->
+      <div class="hidden lg:flex items-center gap-1.5 bg-zinc-950/90 border border-zinc-800 rounded-lg px-2.5 py-1 text-xs">
+        <span class="text-zinc-400">渲染引擎:</span>
+        <select id="export-engine-select" class="bg-transparent text-amber-300 font-medium focus:outline-none cursor-pointer">
+          <option value="modern" class="bg-zinc-900 text-amber-300">modern-screenshot (推荐·零掉字)</option>
+          <option value="htmlToImage" class="bg-zinc-900 text-zinc-200">html-to-image (原生SVG引擎)</option>
+        </select>
+        <span class="text-zinc-700 mx-1">|</span>
+        <select id="export-scale-select" class="bg-transparent text-zinc-200 font-medium focus:outline-none cursor-pointer">
+          <option value="2" class="bg-zinc-900">2x 超清 (2246×1588)</option>
+          <option value="3" class="bg-zinc-900">3x 印刷级 (3369×2382)</option>
+        </select>
+      </div>
+
+      <button onclick="resetCertificate()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        重置
+      </button>
+      <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-amber-200 border border-amber-500/30 transition flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+        打印 / 导出 PDF
+      </button>
+      <button id="export-btn" onclick="exportHighResPNG()" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-red-700 via-red-600 to-amber-600 hover:from-red-600 hover:to-amber-500 text-white shadow-lg shadow-red-900/40 border border-amber-400/40 transition flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        导出超清 PNG 证书
+      </button>
+    </div>
+  </header>
+
+  <!-- 主工作区 -->
+  <div class="flex-1 flex overflow-hidden">
+    
+    <!-- 左侧控制面板 -->
+    <aside id="control-sidebar" class="w-80 md:w-96 bg-zinc-900 border-r border-zinc-800 flex flex-col h-full shrink-0 z-10">
+      <!-- 面板选项卡 -->
+      <div class="grid grid-cols-3 border-b border-zinc-800 bg-zinc-950/50 p-1 m-3 rounded-lg text-xs font-medium">
+        <button onclick="switchTab('content')" id="tab-btn-content" class="py-2 rounded-md bg-zinc-800 text-amber-300 shadow transition">
+          1. 证书文字
+        </button>
+        <button onclick="switchTab('style')" id="tab-btn-style" class="py-2 rounded-md text-zinc-400 hover:text-zinc-200 transition">
+          2. 装帧与徽章
+        </button>
+        <button onclick="switchTab('seal')" id="tab-btn-seal" class="py-2 rounded-md text-zinc-400 hover:text-zinc-200 transition">
+          3. 仿真红章
+        </button>
+      </div>
+
+      <!-- 面板内容滚动区 -->
+      <div class="flex-1 overflow-y-auto px-4 pb-8 space-y-5">
+
+        <!-- TAB 1: 证书文字编辑 -->
+        <div id="tab-content" class="space-y-4">
+          <div class="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3.5 space-y-3">
+            <h3 class="text-xs font-bold text-amber-400/90 uppercase tracking-wider flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> 标题与编号设置
+            </h3>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">主标题文字</label>
+                <input type="text" id="input-main-title" value="荣誉证书" placeholder="荣誉证书" oninput="syncFromInputs()" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">英文副标题</label>
+                <input type="text" id="input-sub-title" value="CERTIFICATE OF HONOR" placeholder="CERTIFICATE OF HONOR" oninput="syncFromInputs()" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none">
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">证书编号（支持自由留空）</label>
+              <input type="text" id="input-serial" value="证书编号：中慈联誉字〔2026〕第xxx号" placeholder="证书编号：中慈联誉字〔2026〕第xxx号" oninput="syncFromInputs()" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none">
+            </div>
+          </div>
+
+          <div class="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-amber-400/90 uppercase tracking-wider flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> 受奖人与表彰正文
+              </h3>
+              <button onclick="applyPolishedCopy()" class="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition" title="切换原句/润色公文句式">
+                ✨ 切换公文润色词
+              </button>
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">获颁人姓名与尊称</label>
+              <input type="text" id="input-recipient" value="叶华 女士：" placeholder="叶华 女士：" oninput="syncFromInputs()" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white font-medium focus:border-amber-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">表彰引言（首行自动缩进2字）</label>
+              <textarea id="input-body-lead" rows="2" placeholder="在鉴于您为中国慈善事业与社会进步所做出的贡献，特授予" oninput="syncFromInputs()" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none leading-relaxed">在鉴于您为中国慈善事业与社会进步所做出的贡献，特授予</textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">突出荣誉称号（自动居中放大加粗）</label>
+              <input type="text" id="input-award-title" value="“ 爱心慈善大使 ”" placeholder="“ 爱心慈善大使 ”" oninput="syncFromInputs()" class="w-full bg-zinc-900 border border-amber-600/60 rounded-lg px-2.5 py-1.5 text-xs text-amber-300 font-bold focus:border-amber-400 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">结语后缀</label>
+              <input type="text" id="input-body-tail" value="荣誉称号。" placeholder="荣誉称号。" oninput="syncFromInputs()" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none">
+            </div>
+          </div>
+
+          <div class="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3.5 space-y-3">
+            <h3 class="text-xs font-bold text-amber-400/90 uppercase tracking-wider flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> 颁发机构与落款
+            </h3>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">右下角颁发单位</label>
+              <input type="text" id="input-issuer" value="中国慈善联合会" placeholder="中国慈善联合会" oninput="syncFromInputs(true)" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">颁发日期（可留空或填写中文日期）</label>
+              <input type="text" id="input-date" value="二〇二六年十一月十五日" placeholder="二〇二六年十一月十五日" oninput="syncFromInputs()" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none">
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: 装帧与徽章样式 -->
+        <div id="tab-style" class="space-y-4 hidden">
+          <div class="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3.5 space-y-3">
+            <h3 class="text-xs font-bold text-amber-400/90 uppercase tracking-wider">外框装帧主题</h3>
+            <div class="grid grid-cols-1 gap-2">
+              <button onclick="setFrameTheme('crimson')" id="theme-btn-crimson" class="flex items-center justify-between p-2.5 rounded-lg border border-amber-500 bg-zinc-900/90 text-left transition">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-6 h-6 rounded-full bg-gradient-to-br from-red-700 to-red-950 border border-amber-400"></span>
+                  <div>
+                    <div class="text-xs font-bold text-amber-200">国风盛典 · 丹红锦缎鎏金</div>
+                    <div class="text-[10px] text-zinc-400">部委级红绸外框 + 传统万字金角花（推荐）</div>
+                  </div>
+                </div>
+              </button>
+              <button onclick="setFrameTheme('gold')" id="theme-btn-gold" class="flex items-center justify-between p-2.5 rounded-lg border border-zinc-800 bg-zinc-900/40 hover:bg-zinc-900 text-left transition">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-6 h-6 rounded-full bg-gradient-to-br from-amber-300 to-yellow-700 border border-white/40"></span>
+                  <div>
+                    <div class="text-xs font-bold text-zinc-200">庄重政务 · 盛世纯金礼框</div>
+                    <div class="text-[10px] text-zinc-400">拉丝金属金框 + 钞券防伪团花内芯</div>
+                  </div>
+                </div>
+              </button>
+              <button onclick="setFrameTheme('imperial')" id="theme-btn-imperial" class="flex items-center justify-between p-2.5 rounded-lg border border-zinc-800 bg-zinc-900/40 hover:bg-zinc-900 text-left transition">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-6 h-6 rounded-full bg-gradient-to-br from-rose-950 to-black border border-amber-500"></span>
+                  <div>
+                    <div class="text-xs font-bold text-zinc-200">荣耀华章 · 绛紫国礼重金</div>
+                    <div class="text-[10px] text-zinc-400">深邃紫红底色 + 极致尊贵对比感</div>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3.5 space-y-3">
+            <h3 class="text-xs font-bold text-amber-400/90 uppercase tracking-wider">主标题与视觉元素控制</h3>
+            
+            <div class="flex items-center justify-between py-1">
+              <span class="text-xs text-zinc-300">顶部金色麦穗五角星公益徽章</span>
+              <input type="checkbox" id="toggle-emblem" checked onchange="updateVisualToggles()" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+            </div>
+
+            <!-- 顶部徽章上传 PNG 与大小调节 -->
+            <div class="bg-zinc-900/80 border border-zinc-800/90 rounded-lg p-2.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex-1 cursor-pointer py-1.5 px-2.5 rounded-md bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] text-center text-amber-200 font-medium transition">
+                  上传顶部 PNG 徽章图片
+                  <input type="file" id="upload-emblem-input" accept="image/png,image/*" onchange="handleCustomEmblemUpload(event)" class="hidden">
+                </label>
+                <button onclick="clearCustomEmblem()" id="clear-custom-emblem-btn" class="hidden py-1.5 px-2.5 rounded-md bg-red-950/60 hover:bg-red-900/60 border border-red-800/80 text-[11px] text-red-300 transition">
+                  恢复默认徽章
+                </button>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                  <span>顶部徽章大小</span>
+                  <span id="emblem-size-val">72px</span>
+                </div>
+                <input type="range" id="slider-emblem-size" min="36" max="110" value="72" oninput="updateEmblemSize()" class="w-full accent-amber-500">
+              </div>
+            </div>
+            
+            <div class="flex items-center justify-between py-1">
+              <span class="text-xs text-zinc-300">中央巨型暗金防伪徽章水印</span>
+              <input type="checkbox" id="toggle-watermark" checked onchange="updateVisualToggles()" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+            </div>
+
+            <div class="flex items-center justify-between py-1">
+              <span class="text-xs text-zinc-300">获颁人姓名下方描金装饰线</span>
+              <input type="checkbox" id="toggle-recipient-line" checked onchange="updateVisualToggles()" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+            </div>
+
+            <div class="pt-2 border-t border-zinc-800">
+              <label class="block text-[11px] text-zinc-400 mb-1.5">主标题色彩工艺</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="setTitleColor('red')" id="title-color-red" class="py-1.5 px-2 rounded border border-amber-500 bg-zinc-800 text-xs text-amber-200 font-medium">中国红描金浮雕</button>
+                <button onclick="setTitleColor('gold')" id="title-color-gold" class="py-1.5 px-2 rounded border border-zinc-700 bg-zinc-900 text-xs text-zinc-400 font-medium">24K 立体鎏金</button>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-zinc-800">
+              <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                <span>正文字号大小</span>
+                <span id="font-size-val">26px</span>
+              </div>
+              <input type="range" id="slider-body-size" min="20" max="34" value="26" oninput="updateTypographySize()" class="w-full accent-amber-500">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                <span>“爱心慈善大使”称号字号</span>
+                <span id="award-size-val">40px</span>
+              </div>
+              <input type="range" id="slider-award-size" min="28" max="54" value="40" oninput="updateTypographySize()" class="w-full accent-amber-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: 仿真电子公章设置 -->
+        <div id="tab-seal" class="space-y-4 hidden">
+          <div class="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-amber-400/90 uppercase tracking-wider">官方红章显示</h3>
+              <input type="checkbox" id="toggle-seal" checked onchange="updateVisualToggles()" class="w-4 h-4 accent-red-600 rounded cursor-pointer">
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">印章环排主文字（自动弯曲排版）</label>
+              <input type="text" id="input-seal-text" value="中国慈善联合会" placeholder="中国慈善联合会" oninput="renderOfficialSeal()" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-red-500 focus:outline-none">
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">印章底部副文字（可留空）</label>
+              <input type="text" id="input-seal-subtext" value="荣誉表彰专用章" placeholder="荣誉表彰专用章" oninput="renderOfficialSeal()" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-red-500 focus:outline-none">
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">印章底部防伪编码（可留空）</label>
+              <input type="text" id="input-seal-code" value="100000889210" placeholder="100000889210" oninput="renderOfficialSeal()" class="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-red-500 focus:outline-none">
+            </div>
+
+            <div class="pt-2 border-t border-zinc-800 space-y-2.5">
+              <div>
+                <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                  <span>盖章旋转角度</span>
+                  <span id="seal-rot-val">-12°</span>
+                </div>
+                <input type="range" id="slider-seal-rot" min="-35" max="25" value="-12" oninput="updateSealTransform()" class="w-full accent-red-600">
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                  <span>印泥浓度 / 透明度</span>
+                  <span id="seal-opacity-val">88%</span>
+                </div>
+                <input type="range" id="slider-seal-opacity" min="50" max="100" value="88" oninput="updateSealTransform()" class="w-full accent-red-600">
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                    <span>水平微调 (X)</span>
+                  </div>
+                  <input type="range" id="slider-seal-x" min="-80" max="80" value="0" oninput="updateSealTransform()" class="w-full accent-red-600">
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                    <span>垂直微调 (Y)</span>
+                  </div>
+                  <input type="range" id="slider-seal-y" min="-60" max="60" value="0" oninput="updateSealTransform()" class="w-full accent-red-600">
+                </div>
+              </div>
+            </div>
+
+            <!-- 支持上传本地透明公章图片 -->
+            <div class="pt-3 border-t border-zinc-800">
+              <label class="block text-[11px] text-zinc-400 mb-1.5">或上传自有透明 PNG 印章图片：</label>
+              <div class="flex items-center gap-2">
+                <label class="flex-1 cursor-pointer py-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs text-center text-zinc-300 transition">
+                  选择本地 PNG 印章
+                  <input type="file" id="upload-seal-input" accept="image/*" onchange="handleCustomSealUpload(event)" class="hidden">
+                </label>
+                <button onclick="clearCustomSeal()" id="clear-custom-seal-btn" class="hidden py-1.5 px-2.5 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-300">
+                  恢复仿真章
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- 右侧实时高清预览画布区域 -->
+    <main id="preview-area" class="flex-1 bg-zinc-950 relative overflow-hidden flex items-center justify-center p-4 md:p-8"
+          style="background-image: radial-gradient(#27272a 1px, transparent 1px); background-size: 20px 20px;">
+      
+      <!-- 自适应缩放包装容器 -->
+      <div id="certificate-wrapper" class="transition-transform duration-150 ease-out flex items-center justify-center">
+        
+        <!-- ==================== 证书本体 (1123 x 794 标准横版A4比例) ==================== -->
+        <div id="certificate-canvas" class="theme-crimson relative p-[34px] flex items-center justify-center overflow-hidden" style="position: relative;">
+          
+          <!-- 证书内部自包含 SVG 渐变、滤镜与防伪底纹定义（必须在 #certificate-canvas 内部，确保导出截图时 100% 携带不丢失） -->
+          <svg width="0" height="0" style="position: absolute; width: 0; height: 0; pointer-events: none;" aria-hidden="true">
+            <defs>
+              <linearGradient id="cert-gold-metallic" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#B38728" />
+                <stop offset="20%" stop-color="#FBF5B7" />
+                <stop offset="40%" stop-color="#D4AF37" />
+                <stop offset="60%" stop-color="#FFF3B0" />
+                <stop offset="80%" stop-color="#C59B27" />
+                <stop offset="100%" stop-color="#8B6508" />
+              </linearGradient>
+              <linearGradient id="cert-gold-warm" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#F7E594" />
+                <stop offset="50%" stop-color="#D4AF37" />
+                <stop offset="100%" stop-color="#9A7115" />
+              </linearGradient>
+              <linearGradient id="cert-crimson-gold" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#D91616" />
+                <stop offset="100%" stop-color="#8B0000" />
+              </linearGradient>
+              <pattern id="cert-guilloche-pattern" width="60" height="60" patternUnits="userSpaceOnUse">
+                <path d="M30 0 C45 15, 45 45, 30 60 C15 45, 15 15, 30 0 Z" fill="none" stroke="#c8a04b" stroke-width="0.45" stroke-opacity="0.22"/>
+                <path d="M0 30 C15 45, 45 45, 60 30 C45 15, 15 15, 0 30 Z" fill="none" stroke="#c8a04b" stroke-width="0.45" stroke-opacity="0.22"/>
+                <circle cx="30" cy="30" r="18" fill="none" stroke="#c8a04b" stroke-width="0.35" stroke-opacity="0.18" stroke-dasharray="2,2"/>
+                <circle cx="30" cy="30" r="4" fill="none" stroke="#c8a04b" stroke-width="0.4" stroke-opacity="0.25"/>
+              </pattern>
+              <pattern id="cert-brocade-pattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M20 4 L36 20 L20 36 L4 20 Z" fill="none" stroke="#d4af37" stroke-width="0.5" stroke-opacity="0.14"/>
+                <path d="M20 10 L30 20 L20 30 L10 20 Z" fill="none" stroke="#d4af37" stroke-width="0.4" stroke-opacity="0.1"/>
+                <circle cx="20" cy="20" r="2" fill="#d4af37" fill-opacity="0.12"/>
+              </pattern>
+            </defs>
+          </svg>
+
+          <!-- 外框锦缎暗纹叠层 (标准 position: absolute) -->
+          <svg class="pointer-events-none" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" viewBox="0 0 1123 794" xmlns="http://www.w3.org/2000/svg">
+            <rect width="1123" height="794" fill="url(#cert-brocade-pattern)" />
+            <!-- 外框四周双金线装饰 -->
+            <rect x="14" y="14" width="1095" height="766" fill="none" stroke="#D4AF37" stroke-width="1.5" stroke-opacity="0.65" />
+            <rect x="20" y="20" width="1083" height="754" fill="none" stroke="#F3E5AB" stroke-width="0.75" stroke-opacity="0.4" />
+          </svg>
+
+          <!-- 内层防伪宣纸芯 -->
+          <div class="certificate-paper relative w-full h-full shadow-[inset_0_0_35px_rgba(139,101,8,0.22)] border-[3px] border-[#c59b27] flex flex-col justify-between px-[82px] py-[48px] overflow-hidden" style="position: relative;">
+            
+            <!-- 1. 宣纸层钞券级防伪几何团花底纹与多重金边 (标准 position: absolute + 纯内联路径) -->
+            <svg class="pointer-events-none" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" viewBox="0 0 1049 720" xmlns="http://www.w3.org/2000/svg">
+              <rect width="1049" height="720" fill="url(#cert-guilloche-pattern)" />
+              <!-- 内层多重精密金边 -->
+              <rect x="10" y="10" width="1029" height="700" fill="none" stroke="#C59B27" stroke-width="2.5" />
+              <rect x="16" y="16" width="1017" height="688" fill="none" stroke="#B38728" stroke-width="1" stroke-dasharray="6,3" stroke-opacity="0.65" />
+              <rect x="21" y="21" width="1007" height="678" fill="none" stroke="#D4AF37" stroke-width="1.2" />
+            </svg>
+
+            <!-- 2. 四角中式传统鎏金万字回纹角花（全部采用纯内联 <svg> 矢量路径直接绘制，不使用 <use> 或外部链接） -->
+            <!-- 左上角花 -->
+            <svg class="pointer-events-none" style="position: absolute; top: 10px; left: 10px; width: 140px; height: 140px;" viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+              <path d="M 0 0 L 115 0 L 115 6 L 6 6 L 6 115 L 0 115 Z" fill="#C59B27"/>
+              <path d="M 12 12 L 88 12 L 88 28 L 72 28 L 72 20 L 20 20 L 20 72 L 28 72 L 28 88 L 12 88 Z" fill="#D4AF37"/>
+              <path d="M 28 28 L 62 28 L 62 44 L 46 44 L 46 36 L 36 36 L 36 46 L 44 46 L 44 62 L 28 62 Z" fill="#B38728"/>
+              <path d="M 94 12 L 135 12 L 135 15 L 94 15 Z" fill="#C59B27"/>
+              <path d="M 12 94 L 12 135 L 15 135 L 15 94 Z" fill="#C59B27"/>
+              <rect x="49" y="49" width="10" height="10" fill="#D4AF37" transform="rotate(45 54 54)"/>
+            </svg>
+            <!-- 右上角花 -->
+            <svg class="pointer-events-none" style="position: absolute; top: 10px; right: 10px; width: 140px; height: 140px;" viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(140, 0) scale(-1, 1)">
+                <path d="M 0 0 L 115 0 L 115 6 L 6 6 L 6 115 L 0 115 Z" fill="#C59B27"/>
+                <path d="M 12 12 L 88 12 L 88 28 L 72 28 L 72 20 L 20 20 L 20 72 L 28 72 L 28 88 L 12 88 Z" fill="#D4AF37"/>
+                <path d="M 28 28 L 62 28 L 62 44 L 46 44 L 46 36 L 36 36 L 36 46 L 44 46 L 44 62 L 28 62 Z" fill="#B38728"/>
+                <path d="M 94 12 L 135 12 L 135 15 L 94 15 Z" fill="#C59B27"/>
+                <path d="M 12 94 L 12 135 L 15 135 L 15 94 Z" fill="#C59B27"/>
+                <rect x="49" y="49" width="10" height="10" fill="#D4AF37" transform="rotate(45 54 54)"/>
+              </g>
+            </svg>
+            <!-- 左下角花 -->
+            <svg class="pointer-events-none" style="position: absolute; bottom: 10px; left: 10px; width: 140px; height: 140px;" viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(0, 140) scale(1, -1)">
+                <path d="M 0 0 L 115 0 L 115 6 L 6 6 L 6 115 L 0 115 Z" fill="#C59B27"/>
+                <path d="M 12 12 L 88 12 L 88 28 L 72 28 L 72 20 L 20 20 L 20 72 L 28 72 L 28 88 L 12 88 Z" fill="#D4AF37"/>
+                <path d="M 28 28 L 62 28 L 62 44 L 46 44 L 46 36 L 36 36 L 36 46 L 44 46 L 44 62 L 28 62 Z" fill="#B38728"/>
+                <path d="M 94 12 L 135 12 L 135 15 L 94 15 Z" fill="#C59B27"/>
+                <path d="M 12 94 L 12 135 L 15 135 L 15 94 Z" fill="#C59B27"/>
+                <rect x="49" y="49" width="10" height="10" fill="#D4AF37" transform="rotate(45 54 54)"/>
+              </g>
+            </svg>
+            <!-- 右下角花 -->
+            <svg class="pointer-events-none" style="position: absolute; bottom: 10px; right: 10px; width: 140px; height: 140px;" viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+              <g transform="translate(140, 140) scale(-1, -1)">
+                <path d="M 0 0 L 115 0 L 115 6 L 6 6 L 6 115 L 0 115 Z" fill="#C59B27"/>
+                <path d="M 12 12 L 88 12 L 88 28 L 72 28 L 72 20 L 20 20 L 20 72 L 28 72 L 28 88 L 12 88 Z" fill="#D4AF37"/>
+                <path d="M 28 28 L 62 28 L 62 44 L 46 44 L 46 36 L 36 36 L 36 46 L 44 46 L 44 62 L 28 62 Z" fill="#B38728"/>
+                <path d="M 94 12 L 135 12 L 135 15 L 94 15 Z" fill="#C59B27"/>
+                <path d="M 12 94 L 12 135 L 15 135 L 15 94 Z" fill="#C59B27"/>
+                <rect x="49" y="49" width="10" height="10" fill="#D4AF37" transform="rotate(45 54 54)"/>
+              </g>
+            </svg>
+
+            <!-- 3. 上下居中祥云金线压边装饰 (标准 position: absolute + 纯内联 SVG) -->
+            <svg class="pointer-events-none" style="position: absolute; top: 10px; left: 50%; margin-left: -180px; width: 360px; height: 24px;" viewBox="0 0 360 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0 12 L130 12 L145 4 L215 4 L230 12 L360 12" fill="none" stroke="#C59B27" stroke-width="2"/>
+              <polygon points="180,2 186,8 180,14 174,8" fill="#D4AF37"/>
+            </svg>
+            <svg class="pointer-events-none" style="position: absolute; bottom: 10px; left: 50%; margin-left: -180px; width: 360px; height: 24px;" viewBox="0 0 360 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0 12 L130 12 L145 20 L215 20 L230 12 L360 12" fill="none" stroke="#C59B27" stroke-width="2"/>
+              <polygon points="180,10 186,16 180,22 174,16" fill="#D4AF37"/>
+            </svg>
+
+            <!-- 4. 中央巨型防伪金丝公益徽章水印 (标准 position: absolute) -->
+            <div id="center-watermark" class="flex items-center justify-center pointer-events-none" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0.055;">
+              <svg class="w-[430px] h-[430px]" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="100" cy="100" r="88" fill="none" stroke="#8B6508" stroke-width="2" stroke-dasharray="4,3"/>
+                <circle cx="100" cy="100" r="76" fill="none" stroke="#8B6508" stroke-width="1.5"/>
+                <polygon points="100,28 116,74 165,74 125,103 140,149 100,121 60,149 75,103 35,74 84,74" fill="#8B6508"/>
+                <path d="M40 140 Q100 180 160 140" fill="none" stroke="#8B6508" stroke-width="6" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <!-- ==================== 证书顶部：徽章 + 荣誉证书大字 + 证书编号（严格物理盒模型防重叠） ==================== -->
+            <div class="relative z-10 flex flex-col items-center pt-1" style="position: relative;">
+              
+              <!-- 右上角防伪证书编号 (强制 white-space: nowrap 锁定单行绝不换行) -->
+              <div id="cert-serial" contenteditable="true" spellcheck="false" oninput="syncToInputs()"
+                   style="position: absolute; right: 8px; top: 4px; white-space: nowrap; line-height: 1.4;"
+                   class="font-zhongsong text-[13px] text-[#7c5a18] tracking-widest opacity-90 whitespace-nowrap shrink-0">
+                证书编号：中慈联誉字〔2026〕第xxx号
+              </div>
+
+              <!-- 顶部庄严鎏金公益勋章（支持默认内联 SVG 矢量勋章与自定义上传 PNG 徽章切换及尺寸调节） -->
+              <div id="cert-emblem" class="mb-2 shrink-0 flex items-center justify-center" style="min-height: 66px;">
+                <svg id="svg-default-emblem" width="72" height="66" style="width: 72px; height: 66px;" class="block object-contain" viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <linearGradient id="emblem-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#B38728" />
+                      <stop offset="30%" stop-color="#FBF5B7" />
+                      <stop offset="55%" stop-color="#D4AF37" />
+                      <stop offset="80%" stop-color="#FFF3B0" />
+                      <stop offset="100%" stop-color="#8B6508" />
+                    </linearGradient>
+                    <linearGradient id="emblem-star" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#FFF6B3" />
+                      <stop offset="50%" stop-color="#E5C158" />
+                      <stop offset="100%" stop-color="#9A7115" />
+                    </linearGradient>
+                    <linearGradient id="emblem-red" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#D91616" />
+                      <stop offset="100%" stop-color="#8B0000" />
+                    </linearGradient>
+                  </defs>
+                  <!-- 底部红金绶带 -->
+                  <path d="M26 88 Q60 102 94 88 L104 96 L88 102 Q60 110 32 102 L16 96 Z" fill="url(#emblem-red)" stroke="url(#emblem-gold)" stroke-width="1.4"/>
+                  <!-- 左右环绕金色麦穗与橄榄枝 -->
+                  <g fill="url(#emblem-gold)">
+                    <!-- 左枝 -->
+                    <path d="M58 92 C32 88, 16 66, 20 36 C23 48, 29 66, 58 88 Z"/>
+                    <ellipse cx="22" cy="66" rx="4.5" ry="9" transform="rotate(-38 22 66)"/>
+                    <ellipse cx="19" cy="50" rx="4.2" ry="8.5" transform="rotate(-22 19 50)"/>
+                    <ellipse cx="23" cy="34" rx="4" ry="8" transform="rotate(-6 23 34)"/>
+                    <ellipse cx="31" cy="21" rx="3.8" ry="7.5" transform="rotate(18 31 21)"/>
+                    <ellipse cx="32" cy="78" rx="4.5" ry="9" transform="rotate(-55 32 78)"/>
+                    <ellipse cx="45" cy="86" rx="4.2" ry="8" transform="rotate(-70 45 86)"/>
+                    <!-- 右枝 -->
+                    <path d="M62 92 C88 88, 104 66, 100 36 C97 48, 91 66, 62 88 Z"/>
+                    <ellipse cx="98" cy="66" rx="4.5" ry="9" transform="rotate(38 98 66)"/>
+                    <ellipse cx="101" cy="50" rx="4.2" ry="8.5" transform="rotate(22 101 50)"/>
+                    <ellipse cx="97" cy="34" rx="4" ry="8" transform="rotate(6 97 34)"/>
+                    <ellipse cx="89" cy="21" rx="3.8" ry="7.5" transform="rotate(-18 89 21)"/>
+                    <ellipse cx="88" cy="78" rx="4.5" ry="9" transform="rotate(55 88 78)"/>
+                    <ellipse cx="75" cy="86" rx="4.2" ry="8" transform="rotate(70 75 86)"/>
+                  </g>
+                  <!-- 中心放射光芒圆盘 -->
+                  <circle cx="60" cy="52" r="28" fill="url(#emblem-red)" stroke="url(#emblem-gold)" stroke-width="2.5"/>
+                  <circle cx="60" cy="52" r="23" fill="none" stroke="#F7E594" stroke-width="0.9" stroke-dasharray="2,2"/>
+                  <!-- 中心立体五角星 -->
+                  <polygon points="60,29 65.5,43 80.5,43 68.5,51.5 73,66 60,57 47,66 51.5,51.5 39.5,43 54.5,43" fill="url(#emblem-star)"/>
+                </svg>
+                <img id="custom-emblem-img" src="" alt="自定义顶部徽章" style="height: 72px; width: auto;" class="hidden object-contain block" />
+              </div>
+
+              <!-- 主标题与副标题独立物理隔离容器（设置明确 gap 与行高，彻底杜绝掉字与重合） -->
+              <div class="flex flex-col items-center gap-[10px]">
+                <!-- 主标题：荣誉证书 -->
+                <div id="cert-main-title" contenteditable="true" spellcheck="false" oninput="syncToInputs()"
+                     style="line-height: 1.22; padding-top: 2px; padding-bottom: 4px; white-space: nowrap;"
+                     class="font-zhongsong font-black text-[64px] title-emboss-red select-text text-center whitespace-nowrap">
+                  荣誉证书
+                </div>
+
+                <!-- 英文副标题与双金线装饰（独立盒模型行） -->
+                <div class="flex items-center justify-center gap-4 h-[22px]">
+                  <div class="w-20 h-[1.5px] bg-gradient-to-r from-transparent via-[#b8860b] to-[#8b0000]"></div>
+                  <div id="cert-sub-title" contenteditable="true" spellcheck="false" oninput="syncToInputs()"
+                       style="line-height: 1.2; white-space: nowrap;"
+                       class="font-zhongsong text-[13px] font-bold tracking-[0.36em] text-[#8b6508] uppercase whitespace-nowrap">
+                    CERTIFICATE OF HONOR
+                  </div>
+                  <div class="w-20 h-[1.5px] bg-gradient-to-l from-transparent via-[#b8860b] to-[#8b0000]"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== 证书中部：受奖人与表彰正文 ==================== -->
+            <div class="relative z-10 flex-1 flex flex-col justify-center px-10 my-2" style="position: relative;">
+              
+              <!-- 受奖人称谓行（独立物理底边线，防止文字下沉压线） -->
+              <div class="mb-5 flex items-start">
+                <div id="recipient-box" class="inline-flex flex-col">
+                  <div id="cert-recipient" contenteditable="true" spellcheck="false" oninput="syncToInputs()"
+                       style="line-height: 1.35; padding-bottom: 6px; white-space: nowrap;"
+                       class="font-kaiti font-bold text-[34px] text-zinc-900 tracking-wider pr-6 whitespace-nowrap">
+                    叶华 女士：
+                  </div>
+                  <div id="recipient-underline" class="w-full h-[2px] bg-[#c59b27]/85 rounded-full"></div>
+                </div>
+              </div>
+
+              <!-- 正文前段（首行缩进2字符） -->
+              <div id="cert-body-lead" contenteditable="true" spellcheck="false" oninput="syncToInputs()"
+                   style="font-size: 26px; text-indent: 2em; line-height: 1.8;"
+                   class="font-fangsong font-semibold text-zinc-800 tracking-[0.06em] text-justify">
+                在鉴于您为中国慈善事业与社会进步所做出的贡献，特授予
+              </div>
+
+              <!-- 居中突出的荣誉称号行 -->
+              <div class="my-4 flex items-center justify-center">
+                <div class="relative px-8 py-2 flex items-center gap-3" style="white-space: nowrap;">
+                  <!-- 左右金色祥云托翼装饰（纯内联 SVG 矢量路径） -->
+                  <svg class="w-8 h-6 opacity-85 shrink-0" viewBox="0 0 32 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M32 12 L8 12 L14 6 M8 12 L14 18 M2 12 L6 8 L6 16 Z" fill="none" stroke="#C59B27" stroke-width="1.8"/>
+                  </svg>
+                  <span id="cert-award-title" contenteditable="true" spellcheck="false" oninput="syncToInputs()"
+                        style="font-size: 40px; line-height: 1.3; padding-bottom: 2px; white-space: nowrap;"
+                        class="font-zhongsong font-black award-title-highlight tracking-[0.1em] whitespace-nowrap shrink-0">
+                    “ 爱心慈善大使 ”
+                  </span>
+                  <svg class="w-8 h-6 opacity-85 shrink-0" viewBox="0 0 32 24" xmlns="http://www.w3.org/2000/svg">
+                    <g transform="translate(32, 0) scale(-1, 1)">
+                      <path d="M32 12 L8 12 L14 6 M8 12 L14 18 M2 12 L6 8 L6 16 Z" fill="none" stroke="#C59B27" stroke-width="1.8"/>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- 正文后段 -->
+              <div id="cert-body-tail" contenteditable="true" spellcheck="false" oninput="syncToInputs()"
+                   style="font-size: 26px; line-height: 1.75;"
+                   class="font-fangsong font-semibold text-zinc-800 tracking-[0.06em]">
+                荣誉称号。
+              </div>
+            </div>
+
+            <!-- ==================== 证书底部：落款单位与仿真红章 ==================== -->
+            <div class="relative z-10 flex justify-end items-end pb-2 pr-10" style="position: relative;">
+              
+              <!-- 右下角落款与印章容器（设置为自适应宽度 + 禁止子项折行） -->
+              <div class="relative inline-flex flex-col items-center px-6 py-2 gap-2 shrink-0" style="position: relative; white-space: nowrap;">
+                
+                <!-- 颁发单位文字（强制 white-space: nowrap 单行显示，绝不掉字） -->
+                <div id="cert-issuer" contenteditable="true" spellcheck="false" oninput="syncToInputs(true)"
+                     style="line-height: 1.35; white-space: nowrap;"
+                     class="font-zhongsong font-bold text-[25px] text-zinc-900 tracking-[0.2em] relative z-10 whitespace-nowrap shrink-0">
+                  中国慈善联合会
+                </div>
+
+                <!-- 颁发日期（强制 white-space: nowrap 单行显示，绝不掉字） -->
+                <div id="cert-date" contenteditable="true" spellcheck="false" oninput="syncToInputs()"
+                     style="line-height: 1.35; white-space: nowrap;"
+                     class="font-fangsong font-bold text-[20px] text-zinc-800 tracking-[0.16em] relative z-10 whitespace-nowrap shrink-0">
+                  二〇二六年十一月十五日
+                </div>
+
+                <!-- 仿真防伪电子红章叠放层 (标准 position: absolute 压在单位与日期上方) -->
+                <div id="seal-container" class="pointer-events-none z-20"
+                     style="position: absolute; top: -58px; left: 50%; transform: translate(-50%, 0px) rotate(-12deg); opacity: 0.88;">
+                  
+                  <!-- 内置动态 SVG 官方圆形公章 -->
+                  <svg id="svg-official-seal" width="172" height="172" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                    <!-- 外层正红粗圆环 -->
+                    <circle cx="100" cy="100" r="90" fill="none" stroke="#d91616" stroke-width="5.5" />
+                    <!-- 内层细防伪圆环 -->
+                    <circle cx="100" cy="100" r="82" fill="none" stroke="#d91616" stroke-width="1.4" />
+                    
+                    <!-- 中心标准正五角星 -->
+                    <polygon points="100,66 107.6,88.5 131.4,88.5 112.2,102.4 119.5,125 100,111.2 80.5,125 87.8,102.4 68.6,88.5 92.4,88.5" fill="#d91616" />
+                    
+                    <!-- 动态生成的环形公章主文字组 -->
+                    <g id="seal-arc-main-group" fill="#d91616" class="font-seal font-bold"></g>
+
+                    <!-- 动态生成的底部副文字组 -->
+                    <g id="seal-arc-sub-group" fill="#d91616" class="font-seal font-bold"></g>
+
+                    <!-- 动态生成的防伪数字编码组 -->
+                    <g id="seal-arc-code-group" fill="#d91616" font-family="monospace" font-weight="bold"></g>
+                  </svg>
+
+                  <!-- 用户自定义上传的透明印章图片 -->
+                  <img id="custom-seal-img" src="" alt="自定义印章" class="hidden w-[172px] h-[172px] object-contain" />
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <!-- ==================== 证书本体结束 ==================== -->
+
+      </div>
+
+      <!-- 右下角画布缩放悬浮控制条 -->
+      <div id="zoom-controls" class="absolute bottom-4 right-5 bg-zinc-900/90 backdrop-blur border border-zinc-800 rounded-full px-3 py-1.5 flex items-center gap-2.5 shadow-xl text-xs">
+        <button onclick="adjustZoom(-0.08)" class="w-6 h-6 rounded-full hover:bg-zinc-800 flex items-center justify-center text-zinc-300 font-bold" title="缩小">-</button>
+        <span id="zoom-label" class="text-zinc-300 font-mono min-w-[44px] text-center">100%</span>
+        <button onclick="adjustZoom(0.08)" class="w-6 h-6 rounded-full hover:bg-zinc-800 flex items-center justify-center text-zinc-300 font-bold" title="放大">+</button>
+        <div class="w-[1px] h-3.5 bg-zinc-700"></div>
+        <button onclick="autoFitCanvas()" class="text-amber-400 hover:text-amber-300 px-1 font-medium">自适应窗口</button>
+      </div>
+
+      <!-- 导出状态轻提示 -->
+      <div id="toast-msg" class="fixed top-16 left-1/2 -translate-x-1/2 bg-zinc-900/95 border border-amber-500/50 text-amber-200 px-5 py-2.5 rounded-full shadow-2xl text-xs font-medium flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none z-50">
+        <span id="toast-text">正在为您渲染 300DPI 超清证书图片...</span>
+      </div>
+
+      <!-- 导出成果即刻核验预览弹窗 -->
+      <div id="export-preview-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-6">
+        <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+          <div class="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <h3 class="text-sm font-bold text-amber-100">导出成品核验预览（已自动触发浏览器下载）</h3>
+              <span id="modal-engine-badge" class="text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-amber-300 border border-amber-500/30">modern-screenshot 零偏移引擎</span>
+            </div>
+            <button onclick="closeExportModal()" class="text-zinc-400 hover:text-white text-sm px-2 py-1 rounded hover:bg-zinc-800">✕ 关闭</button>
+          </div>
+          <div class="p-5 flex-1 overflow-auto bg-zinc-950 flex items-center justify-center">
+            <img id="exported-result-img" src="" alt="导出证书成品预览" class="max-h-[68vh] w-auto object-contain rounded shadow-2xl border border-amber-500/30" />
+          </div>
+          <div class="px-5 py-3 bg-zinc-900 border-t border-zinc-800 flex items-center justify-between text-xs text-zinc-400">
+            <span>💡 提示：上方为您刚刚生成的最终 PNG 图片，文字与底线 100% 锁定对齐。您也可右键图片选择“图片另存为”。</span>
+            <a id="modal-download-link" href="" download="荣誉证书.png" class="px-4 py-1.5 rounded-lg font-bold bg-amber-600 hover:bg-amber-500 text-white transition">
+              再次保存图片
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // 当前缩放比例
+    let currentZoom = 1;
+    let isPolishedCopy = false;
+
+    // 默认初始数据
+    const DEFAULT_STATE = {
+      mainTitle: '荣誉证书',
+      subTitle: 'CERTIFICATE OF HONOR',
+      serial: '证书编号：中慈联誉字〔2026〕第xxx号',
+      recipient: '叶华 女士：',
+      bodyLead: '在鉴于您为中国慈善事业与社会进步所做出的贡献，特授予',
+      awardTitle: '“ 爱心慈善大使 ”',
+      bodyTail: '荣誉称号。',
+      issuer: '中国慈善联合会',
+      date: '二〇二六年十一月十五日',
+      sealText: '中国慈善联合会',
+      sealSubtext: '荣誉表彰专用章',
+      sealCode: '100000889210'
+    };
+
+    // 一键切换原句与润色后的标准公文句式
+    function applyPolishedCopy() {
+      isPolishedCopy = !isPolishedCopy;
+      if (isPolishedCopy) {
+        document.getElementById('input-body-lead').value = '鉴于您为中国慈善事业与社会进步所做出的杰出贡献，热心公益，大爱无疆，特授予：';
+        document.getElementById('input-body-tail').value = '荣誉称号，特发此证，以资鼓励。';
+        showToast('已切换为：标准部委公文表彰句式');
+      } else {
+        document.getElementById('input-body-lead').value = DEFAULT_STATE.bodyLead;
+        document.getElementById('input-body-tail').value = DEFAULT_STATE.bodyTail;
+        showToast('已恢复为：您提供的原始表彰句式');
+      }
+      syncFromInputs();
+    }
+
+    // 切换左侧控制选项卡
+    function switchTab(tabName) {
+      ['content', 'style', 'seal'].forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.className = 'py-2 rounded-md bg-zinc-800 text-amber-300 shadow transition';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'py-2 rounded-md text-zinc-400 hover:text-zinc-200 transition';
+        }
+      });
+    }
+
+    // 从左侧输入框同步到右侧证书画布
+    function syncFromInputs(syncSealWithIssuer = false) {
+      const mainTitle = document.getElementById('input-main-title').value;
+      const subTitle = document.getElementById('input-sub-title').value;
+      const serial = document.getElementById('input-serial').value;
+      const recipient = document.getElementById('input-recipient').value;
+      const bodyLead = document.getElementById('input-body-lead').value;
+      const awardTitle = document.getElementById('input-award-title').value;
+      const bodyTail = document.getElementById('input-body-tail').value;
+      const issuer = document.getElementById('input-issuer').value;
+      const date = document.getElementById('input-date').value;
+
+      document.getElementById('cert-main-title').innerText = mainTitle;
+      document.getElementById('cert-sub-title').innerText = subTitle;
+      document.getElementById('cert-serial').innerText = serial;
+      document.getElementById('cert-recipient').innerText = recipient;
+      document.getElementById('cert-body-lead').innerText = bodyLead;
+      document.getElementById('cert-award-title').innerText = awardTitle;
+      document.getElementById('cert-body-tail').innerText = bodyTail;
+      document.getElementById('cert-issuer').innerText = issuer;
+      document.getElementById('cert-date').innerText = date;
+
+      // 当修改颁发单位时，自动联动印章主文字
+      if (syncSealWithIssuer && issuer.trim()) {
+        document.getElementById('input-seal-text').value = issuer.trim();
+        renderOfficialSeal();
+      }
+    }
+
+    // 从右侧证书画布直接编辑后反向同步回左侧输入框
+    function syncToInputs(syncSealWithIssuer = false) {
+      document.getElementById('input-main-title').value = document.getElementById('cert-main-title').innerText;
+      document.getElementById('input-sub-title').value = document.getElementById('cert-sub-title').innerText;
+      document.getElementById('input-serial').value = document.getElementById('cert-serial').innerText;
+      document.getElementById('input-recipient').value = document.getElementById('cert-recipient').innerText;
+      document.getElementById('input-body-lead').value = document.getElementById('cert-body-lead').innerText;
+      document.getElementById('input-award-title').value = document.getElementById('cert-award-title').innerText;
+      document.getElementById('input-body-tail').value = document.getElementById('cert-body-tail').innerText;
+      
+      const issuerText = document.getElementById('cert-issuer').innerText;
+      document.getElementById('input-issuer').value = issuerText;
+      document.getElementById('input-date').value = document.getElementById('cert-date').innerText;
+
+      if (syncSealWithIssuer && issuerText.trim()) {
+        document.getElementById('input-seal-text').value = issuerText.trim();
+        renderOfficialSeal();
+      }
+    }
+
+    /**
+     * 核心算法：逐字精确计算角度，绘制国家标准环形公章文字
+     * 避免 SVG textPath 在 html2canvas 导出时发生偏移，采用独立 <text> 旋转定位确保 100% 导出还原度
+     */
+    function renderOfficialSeal() {
+      const mainText = document.getElementById('input-seal-text').value.trim();
+      const subText = document.getElementById('input-seal-subtext').value.trim();
+      const codeText = document.getElementById('input-seal-code').value.trim();
+
+      const mainGroup = document.getElementById('seal-arc-main-group');
+      const subGroup = document.getElementById('seal-arc-sub-group');
+      const codeGroup = document.getElementById('seal-arc-code-group');
+
+      mainGroup.innerHTML = '';
+      subGroup.innerHTML = '';
+      codeGroup.innerHTML = '';
+
+      const cx = 100;
+      const cy = 100;
+
+      // 1. 绘制顶部主环形机构名称（如：中国慈善联合会）
+      if (mainText.length > 0) {
+        const chars = Array.from(mainText);
+        const count = chars.length;
+        const radius = 64; // 文字基线半径
+        // 根据字数动态调整总跨度角（度数）
+        const totalSpread = Math.min(230, Math.max(135, count * 22));
+        const startAngle = -totalSpread / 2;
+        const stepAngle = count > 1 ? totalSpread / (count - 1) : 0;
+
+        chars.forEach((ch, idx) => {
+          const angleDeg = count === 1 ? 0 : startAngle + idx * stepAngle;
+          const angleRad = (angleDeg - 90) * (Math.PI / 180);
+          const x = cx + radius * Math.cos(angleRad);
+          const y = cy + radius * Math.sin(angleRad);
+
+          const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          textEl.setAttribute('text-anchor', 'middle');
+          textEl.setAttribute('dominant-baseline', 'central');
+          textEl.setAttribute('font-size', count > 10 ? '18' : '21');
+          textEl.setAttribute('transform', `translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${angleDeg.toFixed(2)}) scale(0.82, 1.18)`);
+          textEl.setAttribute('x', '0');
+          textEl.setAttribute('y', '0');
+          textEl.textContent = ch;
+          mainGroup.appendChild(textEl);
+        });
+      }
+
+      // 2. 绘制五角星下方副文字（如：荣誉表彰专用章）
+      if (subText.length > 0) {
+        const chars = Array.from(subText);
+        const count = chars.length;
+        const radius = 54;
+        const totalSpread = Math.min(110, Math.max(55, count * 13.5));
+        const startAngle = 180 + totalSpread / 2;
+        const stepAngle = count > 1 ? totalSpread / (count - 1) : 0;
+
+        chars.forEach((ch, idx) => {
+          const angleDeg = count === 1 ? 180 : startAngle - idx * stepAngle;
+          const angleRad = (angleDeg - 90) * (Math.PI / 180);
+          const x = cx + radius * Math.cos(angleRad);
+          const y = cy + radius * Math.sin(angleRad);
+
+          const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          textEl.setAttribute('text-anchor', 'middle');
+          textEl.setAttribute('dominant-baseline', 'central');
+          textEl.setAttribute('font-size', '12.5');
+          const rot = angleDeg - 180;
+          textEl.setAttribute('transform', `translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${rot.toFixed(2)}) scale(0.88, 1.05)`);
+          textEl.setAttribute('x', '0');
+          textEl.setAttribute('y', '0');
+          textEl.textContent = ch;
+          subGroup.appendChild(textEl);
+        });
+      }
+
+      // 3. 绘制最外圈底部防伪数字编码
+      if (codeText.length > 0) {
+        const chars = Array.from(codeText);
+        const count = chars.length;
+        const radius = 73;
+        const totalSpread = Math.min(95, count * 6.2);
+        const startAngle = 180 + totalSpread / 2;
+        const stepAngle = count > 1 ? totalSpread / (count - 1) : 0;
+
+        chars.forEach((ch, idx) => {
+          const angleDeg = count === 1 ? 180 : startAngle - idx * stepAngle;
+          const angleRad = (angleDeg - 90) * (Math.PI / 180);
+          const x = cx + radius * Math.cos(angleRad);
+          const y = cy + radius * Math.sin(angleRad);
+
+          const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          textEl.setAttribute('text-anchor', 'middle');
+          textEl.setAttribute('dominant-baseline', 'central');
+          textEl.setAttribute('font-size', '8.5');
+          const rot = angleDeg - 180;
+          textEl.setAttribute('transform', `translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${rot.toFixed(2)})`);
+          textEl.setAttribute('x', '0');
+          textEl.setAttribute('y', '0');
+          textEl.textContent = ch;
+          codeGroup.appendChild(textEl);
+        });
+      }
+    }
+
+    // 更新公章位置、旋转角与透明度
+    function updateSealTransform() {
+      const rot = document.getElementById('slider-seal-rot').value;
+      const opacity = document.getElementById('slider-seal-opacity').value;
+      const offsetX = document.getElementById('slider-seal-x').value;
+      const offsetY = document.getElementById('slider-seal-y').value;
+
+      document.getElementById('seal-rot-val').innerText = `${rot}°`;
+      document.getElementById('seal-opacity-val').innerText = `${opacity}%`;
+
+      const sealContainer = document.getElementById('seal-container');
+      sealContainer.style.transform = `translate(calc(-50% + ${offsetX}px), ${offsetY}px) rotate(${rot}deg)`;
+      sealContainer.style.opacity = (opacity / 100).toFixed(2);
+    }
+
+    // 上传自定义透明 PNG 公章
+    function handleCustomSealUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const customImg = document.getElementById('custom-seal-img');
+        const svgSeal = document.getElementById('svg-official-seal');
+        customImg.src = e.target.result;
+        customImg.classList.remove('hidden');
+        svgSeal.classList.add('hidden');
+        document.getElementById('clear-custom-seal-btn').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 恢复内置 SVG 仿真公章
+    function clearCustomSeal() {
+      document.getElementById('custom-seal-img').classList.add('hidden');
+      document.getElementById('svg-official-seal').classList.remove('hidden');
+      document.getElementById('clear-custom-seal-btn').classList.add('hidden');
+      document.getElementById('upload-seal-input').value = '';
+    }
+
+    // 切换外框主题
+    function setFrameTheme(theme) {
+      const canvas = document.getElementById('certificate-canvas');
+      canvas.classList.remove('theme-crimson', 'theme-gold', 'theme-imperial');
+      canvas.classList.add(`theme-${theme}`);
+
+      ['crimson', 'gold', 'imperial'].forEach(t => {
+        const btn = document.getElementById(`theme-btn-${t}`);
+        if (t === theme) {
+          btn.className = 'flex items-center justify-between p-2.5 rounded-lg border border-amber-500 bg-zinc-900/90 text-left transition';
+        } else {
+          btn.className = 'flex items-center justify-between p-2.5 rounded-lg border border-zinc-800 bg-zinc-900/40 hover:bg-zinc-900 text-left transition';
+        }
+      });
+    }
+
+    // 切换主标题颜色工艺
+    function setTitleColor(mode) {
+      const titleEl = document.getElementById('cert-main-title');
+      const redBtn = document.getElementById('title-color-red');
+      const goldBtn = document.getElementById('title-color-gold');
+
+      if (mode === 'red') {
+        titleEl.classList.remove('title-emboss-gold');
+        titleEl.classList.add('title-emboss-red');
+        redBtn.className = 'py-1.5 px-2 rounded border border-amber-500 bg-zinc-800 text-xs text-amber-200 font-medium';
+        goldBtn.className = 'py-1.5 px-2 rounded border border-zinc-700 bg-zinc-900 text-xs text-zinc-400 font-medium';
+      } else {
+        titleEl.classList.remove('title-emboss-red');
+        titleEl.classList.add('title-emboss-gold');
+        goldBtn.className = 'py-1.5 px-2 rounded border border-amber-500 bg-zinc-800 text-xs text-amber-200 font-medium';
+        redBtn.className = 'py-1.5 px-2 rounded border border-zinc-700 bg-zinc-900 text-xs text-zinc-400 font-medium';
+      }
+    }
+
+    // 切换视觉组件显隐
+    function updateVisualToggles() {
+      const showEmblem = document.getElementById('toggle-emblem').checked;
+      const showWatermark = document.getElementById('toggle-watermark').checked;
+      const showRecipientLine = document.getElementById('toggle-recipient-line').checked;
+      const showSeal = document.getElementById('toggle-seal').checked;
+
+      document.getElementById('cert-emblem').style.display = showEmblem ? 'flex' : 'none';
+      document.getElementById('center-watermark').style.display = showWatermark ? 'flex' : 'none';
+      document.getElementById('seal-container').style.display = showSeal ? 'block' : 'none';
+
+      const recipientUnderline = document.getElementById('recipient-underline');
+      if (recipientUnderline) {
+        recipientUnderline.style.display = showRecipientLine ? 'block' : 'none';
+      }
+    }
+
+    // 上传顶部自定义 PNG 徽章
+    function handleCustomEmblemUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const customImg = document.getElementById('custom-emblem-img');
+        const defaultSvg = document.getElementById('svg-default-emblem');
+        customImg.src = e.target.result;
+        customImg.classList.remove('hidden');
+        defaultSvg.classList.add('hidden');
+        document.getElementById('clear-custom-emblem-btn').classList.remove('hidden');
+        updateEmblemSize();
+        showToast('已更新顶部自定义 PNG 徽章');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 恢复顶部默认金色麦穗五角星徽章
+    function clearCustomEmblem() {
+      const customImg = document.getElementById('custom-emblem-img');
+      const defaultSvg = document.getElementById('svg-default-emblem');
+      customImg.classList.add('hidden');
+      customImg.src = '';
+      defaultSvg.classList.remove('hidden');
+      document.getElementById('clear-custom-emblem-btn').classList.add('hidden');
+      const inputEl = document.getElementById('upload-emblem-input');
+      if (inputEl) inputEl.value = '';
+      updateEmblemSize();
+    }
+
+    // 动态调整顶部徽章大小（同时作用于默认徽章与上传的 PNG 徽章）
+    function updateEmblemSize() {
+      const size = parseInt(document.getElementById('slider-emblem-size').value, 10) || 72;
+      document.getElementById('emblem-size-val').innerText = `${size}px`;
+
+      const defaultSvg = document.getElementById('svg-default-emblem');
+      const customImg = document.getElementById('custom-emblem-img');
+
+      if (defaultSvg) {
+        const svgHeight = Math.round(size * (110 / 120));
+        defaultSvg.style.width = `${size}px`;
+        defaultSvg.style.height = `${svgHeight}px`;
+        defaultSvg.setAttribute('width', size);
+        defaultSvg.setAttribute('height', svgHeight);
+      }
+
+      if (customImg) {
+        customImg.style.height = `${size}px`;
+        customImg.style.width = 'auto';
+        customImg.style.maxWidth = '320px';
+      }
+    }
+
+    // 动态调整正文与荣誉称号字号
+    function updateTypographySize() {
+      const bodySize = document.getElementById('slider-body-size').value;
+      const awardSize = document.getElementById('slider-award-size').value;
+
+      document.getElementById('font-size-val').innerText = `${bodySize}px`;
+      document.getElementById('award-size-val').innerText = `${awardSize}px`;
+
+      document.getElementById('cert-body-lead').style.fontSize = `${bodySize}px`;
+      document.getElementById('cert-body-tail').style.fontSize = `${bodySize}px`;
+      document.getElementById('cert-award-title').style.fontSize = `${awardSize}px`;
+    }
+
+    // 画布缩放与窗口自适应控制
+    function setZoom(scale) {
+      currentZoom = Math.min(1.5, Math.max(0.35, scale));
+      const wrapper = document.getElementById('certificate-wrapper');
+      wrapper.style.transform = `scale(${currentZoom.toFixed(3)})`;
+      document.getElementById('zoom-label').innerText = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    function adjustZoom(delta) {
+      setZoom(currentZoom + delta);
+    }
+
+    function autoFitCanvas() {
+      const previewArea = document.getElementById('preview-area');
+      if (!previewArea) return;
+      const availW = previewArea.clientWidth - 48;
+      const availH = previewArea.clientHeight - 48;
+      const scaleW = availW / 1123;
+      const scaleH = availH / 794;
+      const bestScale = Math.min(scaleW, scaleH, 1.08);
+      setZoom(bestScale);
+    }
+
+    // 恢复默认初始状态
+    function resetCertificate() {
+      document.getElementById('input-main-title').value = DEFAULT_STATE.mainTitle;
+      document.getElementById('input-sub-title').value = DEFAULT_STATE.subTitle;
+      document.getElementById('input-serial').value = DEFAULT_STATE.serial;
+      document.getElementById('input-recipient').value = DEFAULT_STATE.recipient;
+      document.getElementById('input-body-lead').value = DEFAULT_STATE.bodyLead;
+      document.getElementById('input-award-title').value = DEFAULT_STATE.awardTitle;
+      document.getElementById('input-body-tail').value = DEFAULT_STATE.bodyTail;
+      document.getElementById('input-issuer').value = DEFAULT_STATE.issuer;
+      document.getElementById('input-date').value = DEFAULT_STATE.date;
+
+      document.getElementById('input-seal-text').value = DEFAULT_STATE.sealText;
+      document.getElementById('input-seal-subtext').value = DEFAULT_STATE.sealSubtext;
+      document.getElementById('input-seal-code').value = DEFAULT_STATE.sealCode;
+
+      document.getElementById('slider-seal-rot').value = -12;
+      document.getElementById('slider-seal-opacity').value = 88;
+      document.getElementById('slider-seal-x').value = 0;
+      document.getElementById('slider-seal-y').value = 0;
+
+      document.getElementById('slider-body-size').value = 26;
+      document.getElementById('slider-award-size').value = 40;
+      document.getElementById('slider-emblem-size').value = 72;
+
+      clearCustomSeal();
+      clearCustomEmblem();
+      setFrameTheme('crimson');
+      setTitleColor('red');
+      syncFromInputs();
+      renderOfficialSeal();
+      updateSealTransform();
+      updateTypographySize();
+      showToast('已重置为默认证书内容与样式');
+    }
+
+    // 顶部轻提示工具函数
+    let toastTimer = null;
+    function showToast(msg, duration = 2600) {
+      const toast = document.getElementById('toast-msg');
+      const text = document.getElementById('toast-text');
+      text.innerText = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, duration);
+    }
+
+    // 关闭导出成品预览弹窗
+    function closeExportModal() {
+      const modal = document.getElementById('export-preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * 核心升级：使用 modern-screenshot 或 html-to-image 现代引擎导出超清 PNG
+     * 原理：采用浏览器原生 SVG foreignObject 渲染，并在 1:1 无缩放离屏/原位状态下截图，彻底根治 html2canvas 文字下沉与重叠问题
+     */
+    async function exportHighResPNG() {
+      const exportBtn = document.getElementById('export-btn');
+      const wrapper = document.getElementById('certificate-wrapper');
+      const certCanvas = document.getElementById('certificate-canvas');
+      const engine = document.getElementById('export-engine-select')?.value || 'modern';
+      const scaleFactor = parseInt(document.getElementById('export-scale-select')?.value || '2', 10);
+
+      // 取消当前可能处于焦点状态的编辑框高亮
+      if (document.activeElement && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
+
+      const engineLabel = engine === 'modern' ? 'modern-screenshot 零偏移引擎' : 'html-to-image 原生SVG引擎';
+      showToast(`正在使用 ${engineLabel} 渲染 ${scaleFactor}x 超清证书...`, 4500);
+      exportBtn.disabled = true;
+
+      // 暂时移除预览缩放，确保 1123x794 原始像素盒模型 100% 精准计算
+      const savedTransform = wrapper.style.transform;
+      const savedTransition = wrapper.style.transition;
+      wrapper.style.transition = 'none';
+      wrapper.style.transform = 'none';
+
+      try {
+        // 等待所有 Web 字体加载完毕
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        // 留出 60ms 让浏览器完成 1:1 布局重绘
+        await new Promise(r => setTimeout(r, 60));
+
+        let dataUrl = '';
+
+        if (engine === 'modern' && window.modernScreenshot && window.modernScreenshot.domToPng) {
+          dataUrl = await window.modernScreenshot.domToPng(certCanvas, {
+            scale: scaleFactor,
+            width: 1123,
+            height: 794,
+            style: {
+              transform: 'none',
+              margin: '0'
+            }
+          });
+        } else if (window.htmlToImage && window.htmlToImage.toPng) {
+          dataUrl = await window.htmlToImage.toPng(certCanvas, {
+            pixelRatio: scaleFactor,
+            width: 1123,
+            height: 794,
+            style: {
+              transform: 'none',
+              margin: '0'
+            }
+          });
+        } else {
+          throw new Error('现代截图引擎未就绪');
+        }
+
+        // 生成下载文件名
+        const recipientName = document.getElementById('cert-recipient').innerText.replace(/[：:\s]/g, '') || '荣誉证书';
+        const fileName = `${recipientName}-爱心慈善大使荣誉证书.png`;
+
+        // 自动触发浏览器下载
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // 弹出导出成品核验窗口，方便用户直观确认零偏移效果
+        const resultImg = document.getElementById('exported-result-img');
+        const modalDownload = document.getElementById('modal-download-link');
+        const engineBadge = document.getElementById('modal-engine-badge');
+        resultImg.src = dataUrl;
+        modalDownload.href = dataUrl;
+        modalDownload.download = fileName;
+        engineBadge.innerText = `${engineLabel} · ${1123 * scaleFactor}×${794 * scaleFactor}px`;
+
+        const modal = document.getElementById('export-preview-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        showToast('🎉 超清 PNG 证书导出成功！文字基线 100% 精准对齐');
+      } catch (err) {
+        console.error('Export error:', err);
+        // 若首选引擎偶发异常，自动降级尝试备用现代引擎
+        try {
+          if (window.htmlToImage && window.htmlToImage.toPng) {
+            const fallbackUrl = await window.htmlToImage.toPng(certCanvas, { pixelRatio: scaleFactor });
+            const link = document.createElement('a');
+            link.download = `爱心慈善大使荣誉证书.png`;
+            link.href = fallbackUrl;
+            link.click();
+            showToast('🎉 已通过备用原生SVG引擎成功导出！');
+          }
+        } catch (fallbackErr) {
+          showToast('导出图片受浏览器安全策略限制，请点击顶部“打印/导出PDF”');
+        }
+      } finally {
+        wrapper.style.transform = savedTransform;
+        // 恢复动画过渡
+        setTimeout(() => {
+          wrapper.style.transition = savedTransition;
+        }, 50);
+        exportBtn.disabled = false;
+      }
+    }
+
+    // 初始化启动
+    window.addEventListener('DOMContentLoaded', () => {
+      syncFromInputs();
+      renderOfficialSeal();
+      updateSealTransform();
+      updateTypographySize();
+      updateEmblemSize();
+      updateVisualToggles();
+      autoFitCanvas();
+    });
+
+    window.addEventListener('resize', () => {
+      autoFitCanvas();
+    });
+  </script>
+</body>
+</html>
