@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <title>国务院中央财政登记系统 · 电子政务登记表单系统</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入仿宋与小标宋公文字体及 html2canvas 高清截图库 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans SC", "PingFang SC", sans-serif;
+            background-color: #eef2f6;
+            color: #1e293b;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .gov-font-song {
+            font-family: "FangSong_GB2312", "FangSong", "STFangsong", "SimSun", "Songti SC", serif;
+        }
+        .gov-font-title {
+            font-family: "FZXiaoBiaoSong-B05S", "方正小标宋简体", "Noto Serif SC", "SimSun", serif;
+        }
+        .gov-editable-cell {
+            outline: none;
+            transition: background-color 0.15s ease, box-shadow 0.15s ease;
+            position: relative;
+            min-height: 40px;
+            vertical-align: middle;
+            background-color: #ffffff;
+            font-family: "FangSong_GB2312", "FangSong", "STFangsong", "SimSun", "Songti SC", serif;
+            font-size: 15.5px;
+        }
+        .gov-editable-cell:hover {
+            background-color: #f8fafc;
+        }
+        .gov-editable-cell:focus {
+            background-color: #eff6ff !important;
+            box-shadow: inset 0 0 0 1.5px #004785;
+            z-index: 10;
+        }
+        .gov-table {
+            border-collapse: collapse;
+            width: 100%;
+            table-layout: fixed;
+            background-color: #ffffff;
+            border: 1.5px solid #1e293b;
+        }
+        .gov-table th, .gov-table td {
+            border: 1px solid #334155;
+            padding: 0 6px;
+            height: 42px;
+            font-size: 15.5px;
+            line-height: 1.3;
+            color: #0f172a;
+            word-break: break-word;
+            vertical-align: middle;
+        }
+        .is-exporting .gov-table td {
+            padding-top: 2px !important;
+            padding-bottom: 14px !important;
+        }
+        .is-exporting .gov-banner-title {
+            transform: translateY(-7px);
+        }
+        .gov-nowrap-cell {
+            white-space: nowrap !important;
+            word-break: keep-all !important;
+            letter-spacing: -0.2px;
+        }
+        .gov-label {
+            background-color: #f1f5f9;
+            font-family: "FangSong_GB2312", "FangSong", "STFangsong", "SimSun", "Songti SC", serif;
+            font-weight: 700;
+            text-align: center;
+            user-select: none;
+            color: #0f172a;
+        }
+        .gov-capture-wrapper {
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+        }
+        .gov-upload-slot {
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        .gov-upload-slot:hover .gov-upload-hover-tip {
+            opacity: 1;
+        }
+        .gov-upload-hover-tip {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .gov-upload-slot.is-empty {
+            border: 1.5px dashed #94a3b8;
+            background-color: rgba(248, 250, 252, 0.75);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .gov-upload-slot.is-empty-dark {
+            border: 1.5px dashed rgba(255, 255, 255, 0.55);
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .gov-stamp-overlay {
+            mix-blend-mode: multiply;
+            transform-origin: center center;
+        }
+        .is-exporting .gov-upload-slot.is-empty,
+        .is-exporting .gov-upload-slot.is-empty-dark {
+            border: none !important;
+            background: transparent !important;
+            opacity: 0 !important;
+        }
+        .is-exporting .gov-upload-hover-tip {
+            display: none !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-[#eef2f6] text-slate-800 min-h-screen">
+
+    <!-- Top Government System Navigation Header -->
+    <div class="bg-[#004785] text-white border-b-2 border-[#c8102e] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <!-- System Brand -->
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded bg-white/10 border border-white/25 text-amber-300 flex items-center justify-center text-lg shadow-inner">
+                <i class="fa-solid fa-landmark"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h2 class="text-base md:text-lg font-bold tracking-wider text-white">电子政务登记表单系统</h2>
+                    <span class="text-[11px] bg-[#c8102e] text-white px-1.5 py-0.5 rounded font-medium">公务版</span>
+                </div>
+                <p class="text-xs text-blue-100/80">标准公文排版 · 双图一致上传交互 · 支持高清导出与剪贴板复制</p>
+            </div>
+        </div>
+
+        <!-- Action Toolbar -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="gov-btn-save-img" class="px-3.5 py-1.5 bg-white hover:bg-blue-50 active:bg-blue-100 text-[#004785] text-xs md:text-sm font-bold rounded shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-download"></i> 保存高清图片
+            </button>
+
+            <button type="button" id="gov-btn-copy-img" class="px-3.5 py-1.5 bg-[#0f766e] hover:bg-[#115e59] text-white text-xs md:text-sm font-medium rounded border border-teal-400/30 shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-regular fa-copy"></i> 复制图片
+            </button>
+
+            <button type="button" id="gov-btn-change-icon" class="px-3 py-1.5 bg-white/15 hover:bg-white/25 text-white text-xs md:text-sm font-medium rounded border border-white/25 transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-shield-halved"></i> 上传顶部标志
+            </button>
+            <input type="file" id="gov-input-icon-file" accept="image/*" class="hidden">
+
+            <button type="button" id="gov-btn-upload-stamp" class="px-3 py-1.5 bg-[#c8102e] hover:bg-[#a60d26] text-white text-xs md:text-sm font-medium rounded border border-red-400/30 shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-stamp"></i> 上传右下角印章
+            </button>
+            <input type="file" id="gov-input-stamp-file" accept="image/*" class="hidden">
+
+            <button type="button" id="gov-btn-copy-text" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs md:text-sm font-medium rounded border border-white/20 transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-regular fa-file-lines"></i> 复制文本
+            </button>
+
+            <button type="button" id="gov-btn-reset" class="px-3 py-1.5 bg-slate-800/60 hover:bg-slate-800 text-slate-200 text-xs md:text-sm font-medium rounded border border-white/15 transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-rotate-left"></i> 重置
+            </button>
+        </div>
+    </div>
+
+    <!-- Secondary Parameter Bar -->
+    <div class="bg-[#f8fafc] text-slate-700 border-b border-slate-200 px-4 py-2">
+        <div class="flex flex-wrap items-center justify-between text-xs gap-3">
+            <div class="flex items-center gap-2 text-[#004785]">
+                <i class="fa-solid fa-circle-info"></i>
+                <span><strong>操作说明：</strong>直接点击表格单元格修改文字；点击<strong>顶部标志区</strong>或<strong>右下角印章区</strong>均可直接上传/更换本地图片。</span>
+            </div>
+
+            <!-- Unified Image Controls -->
+            <div class="flex items-center gap-3.5 bg-white px-3 py-1 rounded border border-slate-300 shadow-xs flex-wrap">
+                <label class="inline-flex items-center cursor-pointer gap-1.5" title="自动抠除上传图片的白色背景">
+                    <input type="checkbox" id="gov-toggle-white-bg" checked class="sr-only peer">
+                    <div class="w-7 h-4 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#004785] relative"></div>
+                    <span class="font-medium text-slate-700">双图自动去白底</span>
+                </label>
+
+                <span class="text-slate-300">|</span>
+
+                <label class="inline-flex items-center cursor-pointer gap-1.5">
+                    <input type="checkbox" id="gov-toggle-stamp" checked class="sr-only peer">
+                    <div class="w-7 h-4 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#c8102e] relative"></div>
+                    <span class="font-medium text-slate-700">显示右下印章</span>
+                </label>
+
+                <div class="flex items-center gap-1">
+                    <span class="text-slate-500">大小:</span>
+                    <input type="range" id="gov-stamp-scale" min="80" max="240" value="155" class="w-16 accent-[#004785]">
+                    <span id="gov-stamp-scale-val" class="text-slate-700 font-mono w-9">155px</span>
+                </div>
+
+                <div class="flex items-center gap-1">
+                    <span class="text-slate-500">角度:</span>
+                    <input type="range" id="gov-stamp-angle" min="-180" max="180" value="0" class="w-16 accent-[#004785]">
+                    <span id="gov-stamp-angle-val" class="text-slate-700 font-mono w-7">0°</span>
+                </div>
+
+                <div class="flex items-center gap-1">
+                    <span class="text-slate-500">透明:</span>
+                    <input type="range" id="gov-stamp-opacity" min="0.1" max="1.0" step="0.05" value="0.92" class="w-16 accent-[#004785]">
+                    <span id="gov-stamp-opacity-val" class="text-slate-700 font-mono w-8">92%</span>
+                </div>
+
+                <button type="button" id="gov-btn-remove-stamp" class="text-[#c8102e] hover:underline font-medium flex items-center gap-1 cursor-pointer" title="清空右下角印章">
+                    <i class="fa-solid fa-xmark"></i> 清空印章
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 智能粘贴自动识别栏 -->
+    <div class="bg-amber-50/90 border-b border-amber-300/80 px-4 py-2">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+            <span class="font-bold text-[#004785] flex items-center gap-1.5 shrink-0">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-600"></i> 智能粘贴自动识别：
+            </span>
+            <input type="text" id="gov-smart-paste-input" placeholder="粘贴成员资料文本后自动识别填入（支持姓名、身份证、手机号、户籍/居住地、日期，按回车或点击识别填入）..." class="flex-1 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#004785]">
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="gov-btn-smart-parse" class="px-3 py-1.5 rounded-lg bg-[#004785] hover:bg-[#003666] text-white font-semibold flex items-center gap-1 cursor-pointer transition">
+                    <i class="fa-solid fa-bolt text-amber-300"></i> 识别填入
+                </button>
+                <button type="button" id="gov-btn-smart-clear" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 flex items-center gap-1 cursor-pointer transition">
+                    <i class="fa-solid fa-eraser"></i> 清空
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Document Workspace -->
+    <div class="overflow-x-auto p-4 md:p-8 flex justify-center items-start">
+        <!-- Official Government Document Sheet -->
+        <div id="gov-capture-area" class="gov-capture-wrapper bg-white relative w-[860px] min-w-[860px] p-7 border border-slate-300 gov-font-song select-text">
+
+            <!-- Top Official System Banner -->
+            <div class="w-full bg-gradient-to-r from-[#004785] via-[#00559e] to-[#004785] text-white h-[94px] px-6 flex items-center justify-center gap-4 border-x border-t border-[#1e293b] border-b-[3px] border-b-[#c8102e] relative">
+
+                <!-- Unified Upload Slot 1: Top Header Emblem -->
+                <div id="gov-header-icon-container" class="gov-upload-slot is-empty-dark w-16 h-16 shrink-0 flex items-center justify-center" title="点击上传或更换顶部标志">
+                    <div id="gov-header-icon-placeholder" class="flex flex-col items-center justify-center text-[10px] text-blue-100 text-center leading-tight">
+                        <i class="fa-solid fa-cloud-arrow-up text-sm mb-0.5"></i>
+                        <span>上传标志</span>
+                    </div>
+                    <img id="gov-header-emblem-img" src="" alt="系统标志" class="hidden w-full h-full object-contain drop-shadow">
+                    <div class="gov-upload-hover-tip absolute inset-0 bg-black/45 rounded flex flex-col items-center justify-center text-[10px] text-white font-sans">
+                        <i class="fa-solid fa-camera text-xs mb-0.5"></i>
+                        <span>更换标志</span>
+                    </div>
+                </div>
+
+                <!-- Main Official Title -->
+                <div class="text-center gov-banner-title flex items-center justify-center">
+                    <h2 class="text-[31px] font-bold tracking-[0.22em] pl-[0.22em] text-white gov-font-title drop-shadow-xs leading-none">
+                        国务院中央财政登记系统
+                    </h2>
+                </div>
+            </div>
+
+            <!-- Standard 6x6 Government Registration Table -->
+            <table class="gov-table border-t-0" id="gov-main-table">
+                <colgroup>
+                    <col style="width: 14%;">
+                    <col style="width: 18%;">
+                    <col style="width: 13%;">
+                    <col style="width: 24%;">
+                    <col style="width: 15%;">
+                    <col style="width: 16%;">
+                </colgroup>
+                <tbody>
+                    <!-- Row 1 -->
+                    <tr>
+                        <td class="gov-label">申请部门</td>
+                        <td colspan="2" class="gov-editable-cell text-center" contenteditable="true" data-gov-key="申请部门">精准扶贫专项小组</td>
+                        <td class="gov-label">监管部门</td>
+                        <td colspan="2" class="gov-editable-cell text-center" contenteditable="true" data-gov-key="监管部门">国家金融监督管理总局</td>
+                    </tr>
+                    <!-- Row 2 -->
+                    <tr>
+                        <td class="gov-label">用户姓名</td>
+                        <td class="gov-editable-cell text-center" contenteditable="true" data-gov-key="用户姓名">刘海娟</td>
+                        <td class="gov-label">身份证</td>
+                        <td class="gov-editable-cell gov-nowrap-cell text-center" contenteditable="true" data-gov-key="身份证">61252219688088226538</td>
+                        <td class="gov-label">提现名额</td>
+                        <td class="gov-editable-cell text-center" contenteditable="true" data-gov-key="提现名额">√</td>
+                    </tr>
+                    <!-- Row 3 -->
+                    <tr>
+                        <td class="gov-label">联系方式</td>
+                        <td class="gov-editable-cell gov-nowrap-cell text-center" contenteditable="true" data-gov-key="联系方式">19299146339</td>
+                        <td class="gov-label">用户地区</td>
+                        <td class="gov-editable-cell text-center" contenteditable="true" data-gov-key="用户地区">河北省</td>
+                        <td class="gov-label">预计最高额度</td>
+                        <td class="gov-editable-cell gov-nowrap-cell text-center" contenteditable="true" data-gov-key="预计最高额度">1070000.00元</td>
+                    </tr>
+                    <!-- Row 4 -->
+                    <tr>
+                        <td class="gov-label">初审额度</td>
+                        <td class="gov-editable-cell gov-nowrap-cell text-center" contenteditable="true" data-gov-key="初审额度">680000.00元</td>
+                        <td class="gov-label">可用额度</td>
+                        <td class="gov-editable-cell gov-nowrap-cell text-center" contenteditable="true" data-gov-key="可用额度">0.00元</td>
+                        <td class="gov-label">实际审批额度</td>
+                        <td class="gov-editable-cell gov-nowrap-cell text-center" contenteditable="true" data-gov-key="实际审批额度">680000.00元</td>
+                    </tr>
+                    <!-- Row 5 -->
+                    <tr>
+                        <td class="gov-label">银行名称</td>
+                        <td class="gov-editable-cell text-center" contenteditable="true" data-gov-key="银行名称">/</td>
+                        <td class="gov-label">银行账号</td>
+                        <td colspan="3" class="gov-editable-cell gov-nowrap-cell text-center" contenteditable="true" data-gov-key="银行账号">/</td>
+                    </tr>
+                    <!-- Row 6 -->
+                    <tr>
+                        <td class="gov-label">核准入库日期</td>
+                        <td class="gov-editable-cell gov-nowrap-cell text-center" contenteditable="true" data-gov-key="核准入库日期">2026/11/22</td>
+                        <td class="gov-label">对接人</td>
+                        <td colspan="3" class="gov-editable-cell text-center" contenteditable="true" data-gov-key="对接人">陈嘉琪</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Unified Upload Slot 2: Bottom Right Stamp / Image -->
+            <div id="gov-stamp-image-container" class="gov-upload-slot gov-stamp-overlay is-empty absolute right-[75px] bottom-[18px] w-[155px] h-[155px]" title="点击上传或更换右下角印章/图片" style="width: 155px; height: 155px; display: flex; transform: rotate(0deg); opacity: 0.92;">
+                <div id="gov-stamp-placeholder-text" class="flex flex-col items-center justify-center p-2 text-center pointer-events-none text-slate-500 font-sans text-xs">
+                    <i class="fa-solid fa-cloud-arrow-up text-lg mb-1 text-slate-400"></i>
+                    <span>上传印章/照片</span>
+                </div>
+                <img id="gov-stamp-display-img" src="" alt="印章图片" class="w-full h-full object-contain hidden pointer-events-none">
+                <div class="gov-upload-hover-tip absolute inset-0 bg-slate-900/40 rounded flex flex-col items-center justify-center text-xs text-white font-sans">
+                    <i class="fa-solid fa-camera text-sm mb-1"></i>
+                    <span>点击更换图片</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 高清截图预览弹窗 -->
+    <div id="gov-preview-modal" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-2xl border border-slate-200 flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-image text-[#004785]"></i> 高清图片已生成（支持右键复制或直接保存）
+                </h3>
+                <button type="button" id="gov-btn-close-modal" class="text-slate-400 hover:text-slate-700 text-lg px-2 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 bg-blue-50 border border-blue-200 px-3 py-2 rounded-lg">
+                提示：若浏览器限制直接写入系统剪贴板，请直接<strong>在下方图片上点击鼠标右键 → 选择“复制图片”</strong>，或点击右下角按钮下载保存。
+            </p>
+            <div class="max-h-[65vh] overflow-auto border border-slate-200 rounded-lg bg-slate-50 p-2 flex justify-center">
+                <img id="gov-modal-preview-img" src="" alt="生成预览" class="max-w-full h-auto shadow">
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" id="gov-btn-modal-close-2" class="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs rounded-lg cursor-pointer">关闭</button>
+                <a id="gov-btn-modal-download" download="国务院中央财政登记表.png" href="#" class="px-4 py-1.5 bg-[#004785] hover:bg-[#003666] text-white text-xs font-medium rounded-lg flex items-center gap-1.5">
+                    <i class="fa-solid fa-download"></i> 下载 PNG 图片
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 轻提示容器 -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        function getFormattedDate(dateObj = new Date()) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            const isErr = type === 'error';
+            el.className = `px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all transform translate-y-0 opacity-100 ${
+                isErr
+                    ? 'bg-rose-50 border-rose-300 text-rose-800'
+                    : 'bg-slate-900/90 border-white/15 text-white'
+            }`;
+            el.innerHTML = `<i class="fa-solid ${isErr ? 'fa-circle-exclamation text-rose-600' : 'fa-circle-check text-emerald-400'}"></i><span>${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 2600);
+        }
+
+        function initGovFormApp() {
+            const captureArea = document.getElementById('gov-capture-area');
+            if (!captureArea) return;
+
+            const editableCells = captureArea.querySelectorAll('.gov-editable-cell');
+            const btnSaveImg = document.getElementById('gov-btn-save-img');
+            const btnCopyImg = document.getElementById('gov-btn-copy-img');
+            const btnCopyText = document.getElementById('gov-btn-copy-text');
+            const btnReset = document.getElementById('gov-btn-reset');
+
+            const btnChangeIcon = document.getElementById('gov-btn-change-icon');
+            const inputIconFile = document.getElementById('gov-input-icon-file');
+            const headerIconContainer = document.getElementById('gov-header-icon-container');
+            const headerIconPlaceholder = document.getElementById('gov-header-icon-placeholder');
+            const headerEmblemImg = document.getElementById('gov-header-emblem-img');
+            let originalHeaderRawSrc = '';
+
+            const btnUploadStamp = document.getElementById('gov-btn-upload-stamp');
+            const btnRemoveStamp = document.getElementById('gov-btn-remove-stamp');
+            const inputStampFile = document.getElementById('gov-input-stamp-file');
+            const stampImageContainer = document.getElementById('gov-stamp-image-container');
+            const stampDisplayImg = document.getElementById('gov-stamp-display-img');
+            const stampPlaceholderText = document.getElementById('gov-stamp-placeholder-text');
+            let originalStampRawSrc = '';
+
+            const toggleStamp = document.getElementById('gov-toggle-stamp');
+            const toggleWhiteBg = document.getElementById('gov-toggle-white-bg');
+            const stampScale = document.getElementById('gov-stamp-scale');
+            const stampScaleVal = document.getElementById('gov-stamp-scale-val');
+            const stampAngle = document.getElementById('gov-stamp-angle');
+            const stampAngleVal = document.getElementById('gov-stamp-angle-val');
+            const stampOpacity = document.getElementById('gov-stamp-opacity');
+            const stampOpacityVal = document.getElementById('gov-stamp-opacity-val');
+
+            const previewModal = document.getElementById('gov-preview-modal');
+            const modalPreviewImg = document.getElementById('gov-modal-preview-img');
+            const btnModalDownload = document.getElementById('gov-btn-modal-download');
+            const btnCloseModal = document.getElementById('gov-btn-close-modal');
+            const btnModalClose2 = document.getElementById('gov-btn-modal-close-2');
+
+            const GOV_STORAGE_KEY = 'gov_finance_form_data_v2';
+            const GOV_HEADER_IMG_KEY = 'gov_finance_header_img_v1';
+            const GOV_STAMP_IMG_KEY = 'gov_finance_stamp_img_v1';
+
+            function compressDataUrlForStorage(dataUrl, maxDim = 600) {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.naturalWidth || img.width;
+                        let h = img.naturalHeight || img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w >= h) {
+                                h = Math.round((h * maxDim) / w);
+                                w = maxDim;
+                            } else {
+                                w = Math.round((w * maxDim) / h);
+                                h = maxDim;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        try {
+                            resolve(canvas.toDataURL('image/png'));
+                        } catch (e) {
+                            resolve(dataUrl);
+                        }
+                    };
+                    img.onerror = () => resolve(dataUrl);
+                    img.src = dataUrl;
+                });
+            }
+
+            function saveGovImageToStorage(storageKey, dataUrl) {
+                try {
+                    if (dataUrl) {
+                        localStorage.setItem(storageKey, dataUrl);
+                    } else {
+                        localStorage.removeItem(storageKey);
+                    }
+                } catch (e) {
+                    showToast('图片体积较大，浏览器缓存空间不足，请尝试上传更小尺寸的图片', 'error');
+                }
+            }
+
+            function processImageSource(imgElement, rawSrc, useTransparentFilter) {
+                if (!rawSrc) return;
+                if (!useTransparentFilter) {
+                    imgElement.src = rawSrc;
+                    return;
+                }
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const tempImg = new Image();
+                tempImg.crossOrigin = 'anonymous';
+                tempImg.src = rawSrc;
+
+                tempImg.onload = () => {
+                    canvas.width = tempImg.naturalWidth || tempImg.width;
+                    canvas.height = tempImg.naturalHeight || tempImg.height;
+                    ctx.drawImage(tempImg, 0, 0);
+                    try {
+                        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        const data = imgData.data;
+                        for (let i = 0; i < data.length; i += 4) {
+                            if (data[i] > 230 && data[i + 1] > 230 && data[i + 2] > 230) {
+                                data[i + 3] = 0;
+                            }
+                        }
+                        ctx.putImageData(imgData, 0, 0);
+                        imgElement.src = canvas.toDataURL('image/png');
+                    } catch (e) {
+                        imgElement.src = rawSrc;
+                    }
+                };
+                tempImg.onerror = () => {
+                    imgElement.src = rawSrc;
+                };
+            }
+
+            function bindUnifiedImageSlot({ triggerButtons, fileInput, containerEl, imgEl, placeholderEl, emptyClass, onImageLoaded }) {
+                triggerButtons.forEach(btn => {
+                    if (btn) btn.addEventListener('click', () => fileInput.click());
+                });
+                fileInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        const dataUrl = event.target.result;
+                        placeholderEl.classList.add('hidden');
+                        containerEl.classList.remove(emptyClass);
+                        imgEl.classList.remove('hidden');
+                        onImageLoaded(dataUrl);
+                    };
+                    reader.readAsDataURL(file);
+                    // 清空 input 值，支持连续重复选择同一张本地图片
+                    e.target.value = '';
+                });
+            }
+
+            bindUnifiedImageSlot({
+                triggerButtons: [btnChangeIcon, headerIconContainer],
+                fileInput: inputIconFile,
+                containerEl: headerIconContainer,
+                imgEl: headerEmblemImg,
+                placeholderEl: headerIconPlaceholder,
+                emptyClass: 'is-empty-dark',
+                onImageLoaded: async (dataUrl) => {
+                    const savedSrc = await compressDataUrlForStorage(dataUrl, 480);
+                    originalHeaderRawSrc = savedSrc;
+                    saveGovImageToStorage(GOV_HEADER_IMG_KEY, savedSrc);
+                    processImageSource(headerEmblemImg, originalHeaderRawSrc, toggleWhiteBg.checked);
+                    showToast('顶部标志已固定保存，下次打开自动加载！');
+                }
+            });
+
+            bindUnifiedImageSlot({
+                triggerButtons: [btnUploadStamp, stampImageContainer],
+                fileInput: inputStampFile,
+                containerEl: stampImageContainer,
+                imgEl: stampDisplayImg,
+                placeholderEl: stampPlaceholderText,
+                emptyClass: 'is-empty',
+                onImageLoaded: async (dataUrl) => {
+                    const savedSrc = await compressDataUrlForStorage(dataUrl, 600);
+                    originalStampRawSrc = savedSrc;
+                    saveGovImageToStorage(GOV_STAMP_IMG_KEY, savedSrc);
+                    processImageSource(stampDisplayImg, originalStampRawSrc, toggleWhiteBg.checked);
+                    showToast('右下角印章已固定保存，下次打开自动加载！');
+                }
+            });
+
+            toggleWhiteBg.addEventListener('change', () => {
+                if (originalHeaderRawSrc) {
+                    processImageSource(headerEmblemImg, originalHeaderRawSrc, toggleWhiteBg.checked);
+                }
+                if (originalStampRawSrc) {
+                    processImageSource(stampDisplayImg, originalStampRawSrc, toggleWhiteBg.checked);
+                }
+            });
+
+            btnRemoveStamp.addEventListener('click', () => {
+                originalStampRawSrc = '';
+                saveGovImageToStorage(GOV_STAMP_IMG_KEY, '');
+                stampDisplayImg.src = '';
+                stampDisplayImg.classList.add('hidden');
+                stampPlaceholderText.classList.remove('hidden');
+                stampImageContainer.classList.add('is-empty');
+                inputStampFile.value = '';
+                showToast('已清空右下角印章图片');
+            });
+
+            function loadSavedGovImages() {
+                try {
+                    const savedHeader = localStorage.getItem(GOV_HEADER_IMG_KEY);
+                    if (savedHeader) {
+                        originalHeaderRawSrc = savedHeader;
+                        headerIconPlaceholder.classList.add('hidden');
+                        headerIconContainer.classList.remove('is-empty-dark');
+                        headerEmblemImg.classList.remove('hidden');
+                        processImageSource(headerEmblemImg, originalHeaderRawSrc, toggleWhiteBg.checked);
+                    }
+                    const savedStamp = localStorage.getItem(GOV_STAMP_IMG_KEY);
+                    if (savedStamp) {
+                        originalStampRawSrc = savedStamp;
+                        stampPlaceholderText.classList.add('hidden');
+                        stampImageContainer.classList.remove('is-empty');
+                        stampDisplayImg.classList.remove('hidden');
+                        processImageSource(stampDisplayImg, originalStampRawSrc, toggleWhiteBg.checked);
+                    }
+                } catch (e) {}
+            }
+            loadSavedGovImages();
+
+            const defaultData = {
+                '申请部门': '精准扶贫专项小组',
+                '监管部门': '国家金融监督管理总局',
+                '用户姓名': '刘海娟',
+                '身份证': '61252219688088226538',
+                '提现名额': '√',
+                '联系方式': '19299146339',
+                '用户地区': '河北省',
+                '预计最高额度': '1070000.00元',
+                '初审额度': '680000.00元',
+                '可用额度': '0.00元',
+                '实际审批额度': '680000.00元',
+                '银行名称': '/',
+                '银行账号': '/',
+                '核准入库日期': '2026/11/22',
+                '对接人': '陈嘉琪'
+            };
+
+            function loadGovSavedData() {
+                try {
+                    const saved = localStorage.getItem(GOV_STORAGE_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        editableCells.forEach(cell => {
+                            const key = cell.getAttribute('data-gov-key');
+                            if (key && parsed[key] !== undefined) {
+                                cell.innerText = parsed[key];
+                            }
+                        });
+                    }
+                } catch (e) {}
+            }
+
+            function saveGovDataToStorage() {
+                const data = {};
+                editableCells.forEach(cell => {
+                    const key = cell.getAttribute('data-gov-key');
+                    if (key) data[key] = cell.innerText.trim();
+                });
+                try {
+                    localStorage.setItem(GOV_STORAGE_KEY, JSON.stringify(data));
+                } catch (e) {}
+            }
+
+            editableCells.forEach(cell => {
+                cell.addEventListener('input', saveGovDataToStorage);
+                cell.addEventListener('blur', saveGovDataToStorage);
+            });
+
+            // 智能粘贴自动识别解析并填入财政登记表字段
+            const smartPasteInput = document.getElementById('gov-smart-paste-input');
+            const btnSmartParse = document.getElementById('gov-btn-smart-parse');
+            const btnSmartClear = document.getElementById('gov-btn-smart-clear');
+
+            const GOV_PROVINCE_LIST = [
+                '北京市', '天津市', '上海市', '重庆市',
+                '河北省', '山西省', '辽宁省', '吉林省', '黑龙江省',
+                '江苏省', '浙江省', '安徽省', '福建省', '江西省', '山东省',
+                '河南省', '湖北省', '湖南省', '广东省', '海南省',
+                '四川省', '贵州省', '云南省', '陕西省', '甘肃省', '青海省', '台湾省',
+                '内蒙古自治区', '广西壮族自治区', '西藏自治区', '宁夏回族自治区', '新疆维吾尔自治区',
+                '香港特别行政区', '澳门特别行政区'
+            ];
+
+            const GOV_ID_PREFIX_MAP = {
+                '11': '北京市', '12': '天津市', '13': '河北省', '14': '山西省', '15': '内蒙古自治区',
+                '21': '辽宁省', '22': '吉林省', '23': '黑龙江省',
+                '31': '上海市', '32': '江苏省', '33': '浙江省', '34': '安徽省', '35': '福建省', '36': '江西省', '37': '山东省',
+                '41': '河南省', '42': '湖北省', '43': '湖南省', '44': '广东省', '45': '广西壮族自治区', '46': '海南省',
+                '50': '重庆市', '51': '四川省', '52': '贵州省', '53': '云南省', '54': '西藏自治区',
+                '61': '陕西省', '62': '甘肃省', '63': '青海省', '64': '宁夏回族自治区', '65': '新疆维吾尔自治区',
+                '71': '台湾省', '81': '香港特别行政区', '82': '澳门特别行政区'
+            };
+
+            function normalizeGovRegionToStandard(rawRegion) {
+                const cleaned = String(rawRegion || '').replace(/[（\(].*?[）\)]/g, '').trim();
+                if (!cleaned) return '';
+                if (GOV_PROVINCE_LIST.includes(cleaned)) return cleaned;
+
+                const prefixStripMap = {
+                    '新疆': '新疆维吾尔自治区',
+                    '广西': '广西壮族自治区',
+                    '宁夏': '宁夏回族自治区',
+                    '西藏': '西藏自治区',
+                    '内蒙古': '内蒙古自治区',
+                    '北京': '北京市',
+                    '天津': '天津市',
+                    '上海': '上海市',
+                    '重庆': '重庆市',
+                    '香港': '香港特别行政区',
+                    '澳门': '澳门特别行政区'
+                };
+                for (const [k, full] of Object.entries(prefixStripMap)) {
+                    if (cleaned.startsWith(k)) return full;
+                }
+
+                for (const p of GOV_PROVINCE_LIST) {
+                    const shortP = p.replace(/(省|市|自治区|维吾尔自治区|壮族自治区|回族自治区|特别行政区)$/, '');
+                    if (shortP && cleaned.includes(shortP)) return p;
+                }
+                return cleaned;
+            }
+
+            function formatGovDateSlash(rawDateStr) {
+                const s = String(rawDateStr || '').trim();
+                if (!s) return '';
+                const m = s.match(/(20\d{2}|19\d{2})[\-\/\.\年](\d{1,2})[\-\/\.\月](\d{1,2})/);
+                if (!m) return '';
+                return `${m[1]}/${String(parseInt(m[2], 10)).padStart(2, '0')}/${String(parseInt(m[3], 10)).padStart(2, '0')}`;
+            }
+
+            function getTodaySlashDate() {
+                const now = new Date();
+                return `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+            }
+
+            function setGovFieldByKey(key, value) {
+                if (value === undefined || value === null || String(value).trim() === '') return false;
+                const cell = captureArea.querySelector(`.gov-editable-cell[data-gov-key="${key}"]`);
+                if (!cell) return false;
+                cell.innerText = String(value).trim();
+                return true;
+            }
+
+            function parseGovSmartPasteText() {
+                const raw = (smartPasteInput?.value || '').trim();
+                if (!raw) {
+                    showToast('请先在智能粘贴框中输入或粘贴文本', 'error');
+                    return;
+                }
+
+                const lines = raw.split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
+                const extractLabelVal = (labels) => {
+                    for (const line of lines) {
+                        for (const lb of labels) {
+                            const reg = new RegExp(`^(?:[\\d①②③④⑤⑥⑦⑧⑨⑩\\.、\\-\\*\\s]*)${lb}\\s*[：:=]\\s*(.+)$`, 'i');
+                            const m = line.match(reg);
+                            if (m && m[1].trim()) return m[1].trim();
+                        }
+                    }
+                    for (const lb of labels) {
+                        const reg = new RegExp(`${lb}\\s*[：:=]\\s*([^，,；;\\n\\r]+)`, 'i');
+                        const m = raw.match(reg);
+                        if (m && m[1].trim()) return m[1].trim();
+                    }
+                    return '';
+                };
+
+                let updatedCount = 0;
+
+                // 优先提取“姓名：”/“姓名:”之后、常见后续字段或换行之前的内容
+                let nameVal = '';
+                const nameBeforeFieldMatch = raw.match(/(?:用户姓名|真实姓名|成员姓名|姓名|名字|户名|申请人)\s*[：:=]\s*([^\r\n]+?)(?=(?:[，,、；;\s]*(?:年龄|性别|民族|身份证|证件|联系|电话|手机|户籍|居住|常住|现居|地址|地区|日期|额度))|$)/i);
+                if (nameBeforeFieldMatch && nameBeforeFieldMatch[1].trim()) {
+                    nameVal = nameBeforeFieldMatch[1].trim();
+                } else {
+                    nameVal = extractLabelVal(['用户姓名', '真实姓名', '成员姓名', '姓名', '名字', '户名', '申请人']);
+                }
+                if (!nameVal) {
+                    const nameMatch = raw.match(/(?:姓名|户名|用户)[：:\s]*([\u4e00-\u9fa5·]{2,6})/);
+                    if (nameMatch) nameVal = nameMatch[1];
+                }
+                if (!nameVal && lines.length > 0) {
+                    const firstClean = lines[0].replace(/^[\d\.、\-\s]+/, '').trim();
+                    if (/^[\u4e00-\u9fa5]{2,4}$/.test(firstClean)) nameVal = firstClean;
+                }
+                if (nameVal) {
+                    nameVal = nameVal.replace(/[（\(].*?[）\)]/g, '').replace(/[，,、；;]+$/g, '').trim();
+                }
+                if (nameVal && setGovFieldByKey('用户姓名', nameVal)) {
+                    updatedCount++;
+                }
+
+                let idVal = extractLabelVal(['身份证号', '身份证号码', '身份证', '证件号码', '证件号']);
+                const idMatch = (idVal || raw).replace(/\s+/g, '').match(/\d{15}[\dXx]{0,5}/);
+                if (idMatch && setGovFieldByKey('身份证', idMatch[0].toUpperCase())) {
+                    updatedCount++;
+                }
+                const resolvedIdDigits = idMatch ? idMatch[0] : '';
+
+                let phoneVal = extractLabelVal(['联系方式', '联系电话', '手机号码', '手机号', '电话', '手机']);
+                const phoneMatch = (phoneVal || raw).replace(/[\s\-]/g, '').match(/(?:1[3-9]\d{9}|0\d{2,3}\d{7,8})/);
+                if (phoneMatch && setGovFieldByKey('联系方式', phoneMatch[0])) {
+                    updatedCount++;
+                }
+
+                const hukouRaw = extractLabelVal(['户籍所在地', '户籍地', '户籍', '籍贯', '户口所在地', '户口']);
+                const resRaw = extractLabelVal(['用户地区', '现居住地', '居住地', '常住地', '现居地', '现居', '所在地区', '地区', '地址']);
+                let regionStandard = '';
+                if (hukouRaw) {
+                    regionStandard = normalizeGovRegionToStandard(hukouRaw);
+                }
+                if (!regionStandard && resRaw) {
+                    regionStandard = normalizeGovRegionToStandard(resRaw);
+                }
+                if (!regionStandard) {
+                    for (const p of GOV_PROVINCE_LIST) {
+                        const shortP = p.replace(/(省|市|自治区|维吾尔自治区|壮族自治区|回族自治区|特别行政区)$/, '');
+                        if (raw.includes(p) || (shortP && raw.includes(shortP))) {
+                            regionStandard = p;
+                            break;
+                        }
+                    }
+                }
+                if (!regionStandard && resolvedIdDigits.length >= 2) {
+                    const idPrefix2 = resolvedIdDigits.slice(0, 2);
+                    if (GOV_ID_PREFIX_MAP[idPrefix2]) {
+                        regionStandard = GOV_ID_PREFIX_MAP[idPrefix2];
+                    }
+                }
+                if (regionStandard && setGovFieldByKey('用户地区', regionStandard)) {
+                    updatedCount++;
+                }
+
+                const dateLabelRaw = extractLabelVal(['核准入库日期', '入库日期', '初审日期', '审核日期', '批准日期', '日期']);
+                let slashDate = formatGovDateSlash(dateLabelRaw);
+                if (!slashDate) {
+                    const anyDateMatch = raw.match(/(20\d{2}|19\d{2})[\-\/\.\年](\d{1,2})[\-\/\.\月](\d{1,2})/);
+                    if (anyDateMatch) slashDate = formatGovDateSlash(anyDateMatch[0]);
+                }
+                if (!slashDate) {
+                    slashDate = getTodaySlashDate();
+                }
+                if (setGovFieldByKey('核准入库日期', slashDate)) {
+                    updatedCount++;
+                }
+
+                saveGovDataToStorage();
+                if (updatedCount > 0) {
+                    showToast(`✅ 已智能识别并填入 ${updatedCount} 项财政登记信息！`);
+                } else {
+                    showToast('未识别到有效字段，请检查粘贴内容', 'error');
+                }
+            }
+
+            if (smartPasteInput) {
+                smartPasteInput.addEventListener('paste', () => {
+                    setTimeout(() => parseGovSmartPasteText(), 50);
+                });
+                smartPasteInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        parseGovSmartPasteText();
+                    }
+                });
+            }
+            if (btnSmartParse) {
+                btnSmartParse.addEventListener('click', () => parseGovSmartPasteText());
+            }
+            if (btnSmartClear) {
+                btnSmartClear.addEventListener('click', () => {
+                    if (smartPasteInput) {
+                        smartPasteInput.value = '';
+                        smartPasteInput.focus();
+                    }
+                });
+            }
+
+            function updateStampStyle() {
+                const visible = toggleStamp.checked;
+                const scalePx = stampScale.value;
+                const angle = stampAngle.value;
+                const opacity = stampOpacity.value;
+
+                stampScaleVal.textContent = `${scalePx}px`;
+                stampAngleVal.textContent = `${angle}°`;
+                stampOpacityVal.textContent = `${Math.round(opacity * 100)}%`;
+
+                stampImageContainer.style.width = `${scalePx}px`;
+                stampImageContainer.style.height = `${scalePx}px`;
+
+                if (visible) {
+                    stampImageContainer.style.display = 'flex';
+                    stampImageContainer.style.transform = `rotate(${angle}deg)`;
+                    stampImageContainer.style.opacity = opacity;
+                } else {
+                    stampImageContainer.style.display = 'none';
+                }
+            }
+
+            toggleStamp.addEventListener('change', updateStampStyle);
+            stampScale.addEventListener('input', updateStampStyle);
+            stampAngle.addEventListener('input', updateStampStyle);
+            stampOpacity.addEventListener('input', updateStampStyle);
+            updateStampStyle();
+
+            btnReset.addEventListener('click', () => {
+                editableCells.forEach(cell => {
+                    const key = cell.getAttribute('data-gov-key');
+                    if (key && defaultData[key] !== undefined) {
+                        cell.innerText = defaultData[key];
+                    }
+                });
+                localStorage.removeItem(GOV_STORAGE_KEY);
+                showToast('财政登记表单数据已恢复为初始默认值');
+            });
+
+            btnCopyText.addEventListener('click', () => {
+                let formattedText = '【国务院中央财政登记系统 - 登记表】\n';
+                formattedText += '------------------------------------\n';
+                editableCells.forEach(cell => {
+                    const key = cell.getAttribute('data-gov-key');
+                    const val = cell.innerText.trim() || '(空)';
+                    if (key) formattedText += `${key}：${val}\n`;
+                });
+                formattedText += '------------------------------------';
+
+                const textarea = document.createElement('textarea');
+                textarea.value = formattedText;
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('表单文本已复制到剪贴板！');
+                } catch (err) {
+                    showToast('复制文本失败，请重试', 'error');
+                }
+                document.body.removeChild(textarea);
+            });
+
+            function prepareCapture() {
+                if (document.activeElement && document.activeElement.blur) {
+                    document.activeElement.blur();
+                }
+                captureArea.classList.add('is-exporting');
+
+                [headerEmblemImg, stampDisplayImg].forEach(img => {
+                    if (!img || img.classList.contains('hidden') || !img.naturalWidth || !img.naturalHeight) return;
+                    const parent = img.parentElement;
+                    const boxW = parent.clientWidth;
+                    const boxH = parent.clientHeight;
+                    const ratio = img.naturalWidth / img.naturalHeight;
+
+                    let renderW = boxW;
+                    let renderH = boxH;
+                    if (ratio > boxW / boxH) {
+                        renderH = boxW / ratio;
+                    } else {
+                        renderW = boxH * ratio;
+                    }
+
+                    img.dataset.prevStyle = img.getAttribute('style') || '';
+                    img.style.width = `${renderW}px`;
+                    img.style.height = `${renderH}px`;
+                    img.style.maxWidth = 'none';
+                    img.style.maxHeight = 'none';
+                });
+            }
+
+            function finishCapture() {
+                captureArea.classList.remove('is-exporting');
+                [headerEmblemImg, stampDisplayImg].forEach(img => {
+                    if (!img || img.dataset.prevStyle === undefined) return;
+                    if (img.dataset.prevStyle) {
+                        img.setAttribute('style', img.dataset.prevStyle);
+                    } else {
+                        img.removeAttribute('style');
+                    }
+                    delete img.dataset.prevStyle;
+                });
+            }
+
+            btnSaveImg.addEventListener('click', async () => {
+                if (typeof html2canvas === 'undefined') {
+                    showToast('截图组件尚未加载完成，请稍后再试', 'error');
+                    return;
+                }
+                prepareCapture();
+                showToast('正在生成高清公文图片...');
+                try {
+                    const canvas = await html2canvas(captureArea, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#ffffff',
+                        logging: false
+                    });
+                    finishCapture();
+                    const link = document.createElement('a');
+                    link.download = `国务院中央财政登记表_${getFormattedDate()}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    showToast('高清图片已保存！');
+                } catch (error) {
+                    finishCapture();
+                    showToast('导出失败，请重试', 'error');
+                }
+            });
+
+            btnCopyImg.addEventListener('click', async () => {
+                if (typeof html2canvas === 'undefined') {
+                    showToast('截图组件尚未加载完成，请稍后再试', 'error');
+                    return;
+                }
+                prepareCapture();
+                showToast('正在生成图像...');
+                try {
+                    const canvas = await html2canvas(captureArea, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#ffffff',
+                        logging: false
+                    });
+                    finishCapture();
+                    const dataUrl = canvas.toDataURL('image/png');
+
+                    canvas.toBlob(async (blob) => {
+                        try {
+                            if (blob && navigator.clipboard && navigator.clipboard.write) {
+                                const item = new ClipboardItem({ 'image/png': blob });
+                                await navigator.clipboard.write([item]);
+                                showToast('图片已成功复制到剪贴板，可直接粘贴！');
+                                return;
+                            }
+                        } catch (err) {}
+                        modalPreviewImg.src = dataUrl;
+                        btnModalDownload.href = dataUrl;
+                        previewModal.classList.remove('hidden');
+                        previewModal.classList.add('flex');
+                    }, 'image/png');
+                } catch (error) {
+                    finishCapture();
+                    showToast('生成图像失败', 'error');
+                }
+            });
+
+            [btnCloseModal, btnModalClose2].forEach(btn => {
+                if (btn) {
+                    btn.addEventListener('click', () => {
+                        previewModal.classList.add('hidden');
+                        previewModal.classList.remove('flex');
+                    });
+                }
+            });
+
+            loadGovSavedData();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initGovFormApp);
+        } else {
+            initGovFormApp();
+        }
+    </script>
+</body>
+</html>
