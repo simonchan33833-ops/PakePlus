@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中国银行网上银行电子回单 · 极简修改器</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入InterUI字体优化左侧工作台体验 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', "Microsoft YaHei", "PingFang SC", sans-serif;
+    }
+    /* 自定义左侧表单滚动条 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #13161f;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #2e364a;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #434f6b;
+    }
+    /* 透明棋盘格底纹（用于右侧预览容器衬托白纸与透明模式预览） */
+    .checkerboard-bg {
+      background-color: #181c26;
+      background-image:
+        linear-gradient(45deg, #202532 25%, transparent 25%),
+        linear-gradient(-45deg, #202532 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #202532 75%),
+        linear-gradient(-45deg, transparent 75%, #202532 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+  </style>
+</head>
+<body class="bg-[#0f1219] text-slate-200 h-screen w-screen overflow-hidden flex flex-col select-none">
+
+  <!-- ==================== 顶部全局工具栏 ==================== -->
+  <header class="h-14 bg-[#161a24] border-b border-slate-800/90 px-4 lg:px-6 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-600 to-red-700 flex items-center justify-center text-white font-bold text-sm shadow-md shadow-red-950/50">
+        中
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-semibold text-white tracking-tight">中国银行网上银行电子回单 · 极简修改器</h1>
+          <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            1:1 原图级锁定复刻
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden sm:block">左侧直接填字即改，自动锁定原图字体、6等分表格线宽与排版比例</p>
+      </div>
+    </div>
+
+    <!-- 右上角模板存取与一键重置 -->
+    <div class="flex items-center gap-2">
+      <input type="file" id="jsonFileInput" accept=".json" class="hidden" />
+      <button id="btnImportJson" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs text-slate-200 transition flex items-center gap-1.5 cursor-pointer" title="导入本地保存的 JSON 回单数据">
+        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M12 12v9m0-9l-3 3m3-3l3 3M16 8V5a2 2 0 00-2-2H6a2 2 0 00-2 2v3"/></svg>
+        <span class="hidden sm:inline">导入 JSON</span>
+      </button>
+      <button id="btnExportJson" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs text-slate-200 transition flex items-center gap-1.5 cursor-pointer" title="将当前填写的回单内容保存为 JSON 模板">
+        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+        <span class="hidden sm:inline">保存 JSON 模板</span>
+      </button>
+      <button id="btnResetDefault" type="button" class="px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/60 text-xs text-rose-200 font-medium transition flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <span>恢复原图默认数据</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 主体工作区：左侧极简表单 + 右侧实时预览 ==================== -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+
+    <!-- 左侧表单区（固定宽度 430px，移动端自适应全宽） -->
+    <aside class="w-full lg:w-[430px] xl:w-[450px] bg-[#141821] border-b lg:border-b-0 lg:border-r border-slate-800/90 flex flex-col min-h-0 shrink-0 h-[48vh] lg:h-full">
+      <div class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3.5 select-text">
+
+        <!-- ① 顶部日期 -->
+        <section class="bg-[#1a1f2c] border border-slate-800/90 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-blue-600/25 text-blue-400 border border-blue-500/30 inline-flex items-center justify-center text-[11px] font-bold">1</span>
+              <span>顶部日期（原图默认留空）</span>
+            </h2>
+            <div class="flex items-center gap-1.5">
+              <button id="btnFillToday" type="button" class="px-2 py-0.5 rounded bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/30 text-[11px] text-blue-300 transition cursor-pointer">
+                填入今日日期
+              </button>
+              <button id="btnClearDates" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 transition cursor-pointer">
+                清空(原图状态)
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">提交日期</label>
+              <input id="inpSubmitDate" type="text" placeholder="留空或如2026/12/02" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-600 outline-none transition" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">交易日期</label>
+              <input id="inpTransDate" type="text" placeholder="留空或如2026/12/02" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-600 outline-none transition" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">打印日期</label>
+              <input id="inpPrintDate" type="text" placeholder="留空或如2026/12/02" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-600 outline-none transition" />
+            </div>
+          </div>
+        </section>
+
+        <!-- ② 付款人信息 -->
+        <section class="bg-[#1a1f2c] border border-slate-800/90 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-blue-600/25 text-blue-400 border border-blue-500/30 inline-flex items-center justify-center text-[11px] font-bold">2</span>
+              <span>付款人信息 (Payer)</span>
+            </h2>
+          </div>
+          <div class="space-y-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">付款人名称</label>
+              <input id="inpPayerName" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-3 py-1.5 text-xs text-white outline-none transition" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-[11px] text-slate-400 mb-1">付款账号</label>
+                <input id="inpPayerAccount" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none transition" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">转出账户地区</label>
+                <input id="inpPayerRegion" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none transition" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ③ 收款人信息 -->
+        <section class="bg-[#1a1f2c] border border-slate-800/90 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-blue-600/25 text-blue-400 border border-blue-500/30 inline-flex items-center justify-center text-[11px] font-bold">3</span>
+              <span>收款人信息 (Beneficiary)</span>
+            </h2>
+            <button id="btnCopyPayerName" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 transition cursor-pointer">
+              复制付款人名称
+            </button>
+          </div>
+          <div class="space-y-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">收款人名称</label>
+              <input id="inpBeneName" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-3 py-1.5 text-xs text-white outline-none transition" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-[11px] text-slate-400 mb-1">收款账号</label>
+                <input id="inpBeneAccount" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none transition" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">转入账户地区</label>
+                <input id="inpBeneRegion" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none transition" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ④ 金额（自动大写转换 & 千分位联动） -->
+        <section class="bg-[#1a1f2c] border border-amber-500/30 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 inline-flex items-center justify-center text-[11px] font-bold">4</span>
+              <span>金额（输入数字自动生成大小写）</span>
+            </h2>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-amber-300/90 mb-1 font-medium">输入金额数字（支持整数或两位小数，自动转换千分位与大写）</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-amber-400">¥</span>
+              <input id="inpRawAmount" type="text" inputmode="decimal" placeholder="例如：177400 或 86500.50" class="w-full bg-[#10131b] border border-amber-500/50 focus:border-amber-400 rounded-lg pl-7 pr-3 py-2 text-sm font-mono font-semibold text-amber-200 placeholder-slate-600 outline-none transition" />
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 cursor-pointer pt-0.5">
+            <input id="chkOmitZheng" type="checkbox" checked class="w-3.5 h-3.5 accent-amber-500 rounded cursor-pointer" />
+            <span class="text-[11px] text-slate-300">整元不加“整”字（保持原图风格，如：壹拾柒万柒仟肆佰元）</span>
+          </label>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-800/80">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">小写金额显示（可微调）</label>
+              <input id="inpAmountLower" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none transition" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">大写金额显示（可微调）</label>
+              <input id="inpAmountUpper" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none transition" />
+            </div>
+          </div>
+        </section>
+
+        <!-- ⑤ 单号与执行方式（含一键随机功能） -->
+        <section class="bg-[#1a1f2c] border border-slate-800/90 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 inline-flex items-center justify-center text-[11px] font-bold">5</span>
+              <span>单号与执行方式</span>
+            </h2>
+            <button id="btnRandomBothIds" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-[11px] text-indigo-200 font-medium transition cursor-pointer">
+              🎲 一键随机双单号
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">转账批次号（16位数字）</label>
+              <div class="flex gap-1.5">
+                <input id="inpBatchNo" type="text" class="flex-1 bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none transition" />
+                <button id="btnRandomBatch" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 shrink-0 transition cursor-pointer">
+                  🎲 随机
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">网银交易序号（10位数字）</label>
+              <div class="flex gap-1.5">
+                <input id="inpTransNo" type="text" class="flex-1 bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none transition" />
+                <button id="btnRandomTrans" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 shrink-0 transition cursor-pointer">
+                  🎲 随机
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">执行方式</label>
+              <input id="inpMethod" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none transition" />
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
+                <button type="button" data-method="延时执行" class="quick-method px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700/70 cursor-pointer">延时执行</button>
+                <button type="button" data-method="实时" class="quick-method px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700/70 cursor-pointer">实时</button>
+                <button type="button" data-method="普通" class="quick-method px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700/70 cursor-pointer">普通</button>
+                <button type="button" data-method="次日提出" class="quick-method px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700/70 cursor-pointer">次日提出</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ⑥ 附言 -->
+        <section class="bg-[#1a1f2c] border border-slate-800/90 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-blue-600/25 text-blue-400 border border-blue-500/30 inline-flex items-center justify-center text-[11px] font-bold">6</span>
+              <span>附言 (Description)</span>
+            </h2>
+          </div>
+          <textarea id="inpDesc" rows="2" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none resize-y transition"></textarea>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-desc="预计2个工作日内到账" class="quick-desc px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700/70 cursor-pointer">预计2个工作日内到账</button>
+            <button type="button" data-desc="往来款" class="quick-desc px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700/70 cursor-pointer">往来款</button>
+            <button type="button" data-desc="货款" class="quick-desc px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700/70 cursor-pointer">货款</button>
+            <button type="button" data-desc="物业服务费" class="quick-desc px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700/70 cursor-pointer">物业服务费</button>
+            <button type="button" data-desc="" class="quick-desc px-2 py-0.5 rounded bg-rose-950/50 hover:bg-rose-900/60 text-[11px] text-rose-300 border border-rose-800/50 cursor-pointer">清空</button>
+          </div>
+        </section>
+
+        <!-- ⑦ 底部中英文提示 -->
+        <section class="bg-[#1a1f2c] border border-slate-800/90 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-blue-600/25 text-blue-400 border border-blue-500/30 inline-flex items-center justify-center text-[11px] font-bold">7</span>
+              <span>底部中英文提示</span>
+            </h2>
+            <div class="flex items-center gap-1">
+              <button id="btnFixDupWord" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-300 cursor-pointer" title="将“客户客户”改为单个“客户”">
+                修正“客户”叠字
+              </button>
+              <button id="btnRestoreDupWord" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] text-slate-300 cursor-pointer" title="还原原图自带的“客户客户”特征">
+                还原原图叠字
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">中文提示（第1行）</label>
+            <input id="inpTipZh" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none transition" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">英文提示（第2行 · 保持原图宋体衬线风）</label>
+            <input id="inpTipEn" type="text" class="w-full bg-[#10131b] border border-slate-700/80 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-xs font-serif text-white outline-none transition" />
+          </div>
+        </section>
+
+        <!-- ⑧ PNG 透明图片叠加（左上角空白处中间 / 附言栏最右侧空白处） -->
+        <section class="bg-[#1a1f2c] border border-emerald-500/30 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold text-white flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 inline-flex items-center justify-center text-[11px] font-bold">8</span>
+              <span>PNG 透明图片叠加（Logo / 印章）</span>
+            </h2>
+            <div class="flex items-center gap-1 bg-[#10131b] p-0.5 rounded-lg border border-slate-700/80 text-[10px]">
+              <button type="button" id="btnStep1" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-medium cursor-pointer transition">1px精细</button>
+              <button type="button" id="btnStep5" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-white cursor-pointer transition">5px快速</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            未上传时回单保持 100% 纯净；上传后可使用下方按钮/滑块调节，或在右侧预览画布上<span class="text-emerald-300">直接鼠标拖拽移动、滚轮缩放</span>。
+          </p>
+
+          <!-- 子模块 A：左上角空白处中间位置 -->
+          <div class="bg-[#121620] border border-slate-800 rounded-lg p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-emerald-300">① 左上角空白处中间位置</span>
+              <input type="file" id="fileTopLeftImg" accept="image/png,image/webp,image/*" class="hidden" />
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btnUploadTopLeft" class="px-2.5 py-1 rounded-md bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-[11px] text-emerald-200 font-medium transition cursor-pointer">
+                  上传 PNG 图片
+                </button>
+                <button type="button" id="btnRemoveTopLeft" class="hidden px-2 py-1 rounded-md bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/60 text-[11px] text-rose-300 transition cursor-pointer">
+                  移除
+                </button>
+              </div>
+            </div>
+
+            <div id="ctrlTopLeft" class="hidden space-y-2.5 pt-1 border-t border-slate-800/80">
+              <!-- 方向键 + 复位 -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1">
+                  <button type="button" data-target="topLeftImg" data-dir="up" class="img-nudge-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer select-none" title="上移 (支持长按)">↑ 上移</button>
+                  <button type="button" data-target="topLeftImg" data-dir="down" class="img-nudge-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer select-none" title="下移 (支持长按)">↓ 下移</button>
+                  <button type="button" data-target="topLeftImg" data-dir="left" class="img-nudge-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer select-none" title="左移 (支持长按)">←</button>
+                  <button type="button" data-target="topLeftImg" data-dir="right" class="img-nudge-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer select-none" title="右移 (支持长按)">→</button>
+                </div>
+                <button type="button" id="btnResetTopLeft" class="px-2 py-1 rounded bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 cursor-pointer">
+                  复位位置/大小
+                </button>
+              </div>
+
+              <!-- X / Y 坐标滑块 -->
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                    <span>水平位置 X</span>
+                    <span id="valTopLeftX" class="font-mono text-slate-300">175px</span>
+                  </div>
+                  <input type="range" id="rngTopLeftX" min="0" max="1200" step="1" value="175" class="w-full accent-emerald-500 cursor-pointer" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                    <span>垂直位置 Y</span>
+                    <span id="valTopLeftY" class="font-mono text-slate-300">78px</span>
+                  </div>
+                  <input type="range" id="rngTopLeftY" min="0" max="896" step="1" value="78" class="w-full accent-emerald-500 cursor-pointer" />
+                </div>
+              </div>
+
+              <!-- 大小缩放滑块与按钮 -->
+              <div>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+                  <span>图片大小缩放（锁定原图比例）</span>
+                  <span id="valTopLeftScale" class="font-mono text-emerald-300">100%</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-target="topLeftImg" data-zoom="-0.05" class="img-scale-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">－</button>
+                  <input type="range" id="rngTopLeftScale" min="10" max="350" step="1" value="100" class="flex-1 accent-emerald-500 cursor-pointer" />
+                  <button type="button" data-target="topLeftImg" data-zoom="0.05" class="img-scale-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">＋</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 子模块 B：附言栏最右侧空白处 -->
+          <div class="bg-[#121620] border border-slate-800 rounded-lg p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-emerald-300">② 附言栏最右侧空白处</span>
+              <input type="file" id="fileDescRightImg" accept="image/png,image/webp,image/*" class="hidden" />
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btnUploadDescRight" class="px-2.5 py-1 rounded-md bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-[11px] text-emerald-200 font-medium transition cursor-pointer">
+                  上传 PNG 图片
+                </button>
+                <button type="button" id="btnRemoveDescRight" class="hidden px-2 py-1 rounded-md bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/60 text-[11px] text-rose-300 transition cursor-pointer">
+                  移除
+                </button>
+              </div>
+            </div>
+
+            <div id="ctrlDescRight" class="hidden space-y-2.5 pt-1 border-t border-slate-800/80">
+              <!-- 方向键 + 复位 -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1">
+                  <button type="button" data-target="descRightImg" data-dir="up" class="img-nudge-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer select-none" title="上移 (支持长按)">↑ 上移</button>
+                  <button type="button" data-target="descRightImg" data-dir="down" class="img-nudge-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer select-none" title="下移 (支持长按)">↓ 下移</button>
+                  <button type="button" data-target="descRightImg" data-dir="left" class="img-nudge-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer select-none" title="左移 (支持长按)">←</button>
+                  <button type="button" data-target="descRightImg" data-dir="right" class="img-nudge-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer select-none" title="右移 (支持长按)">→</button>
+                </div>
+                <button type="button" id="btnResetDescRight" class="px-2 py-1 rounded bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 cursor-pointer">
+                  复位位置/大小
+                </button>
+              </div>
+
+              <!-- X / Y 坐标滑块 -->
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                    <span>水平位置 X</span>
+                    <span id="valDescRightX" class="font-mono text-slate-300">1045px</span>
+                  </div>
+                  <input type="range" id="rngDescRightX" min="0" max="1200" step="1" value="1045" class="w-full accent-emerald-500 cursor-pointer" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                    <span>垂直位置 Y</span>
+                    <span id="valDescRightY" class="font-mono text-slate-300">708px</span>
+                  </div>
+                  <input type="range" id="rngDescRightY" min="0" max="896" step="1" value="708" class="w-full accent-emerald-500 cursor-pointer" />
+                </div>
+              </div>
+
+              <!-- 大小缩放滑块与按钮 -->
+              <div>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+                  <span>图片大小缩放（锁定原图比例）</span>
+                  <span id="valDescRightScale" class="font-mono text-emerald-300">100%</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-target="descRightImg" data-zoom="-0.05" class="img-scale-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">－</button>
+                  <input type="range" id="rngDescRightScale" min="10" max="350" step="1" value="100" class="flex-1 accent-emerald-500 cursor-pointer" />
+                  <button type="button" data-target="descRightImg" data-zoom="0.05" class="img-scale-btn px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">＋</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- 左侧底部固定高清导出控制卡 -->
+      <div class="p-3.5 bg-[#11151e] border-t border-slate-800/90 space-y-2.5 shrink-0">
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <div class="col-span-7">
+            <label class="block text-[10px] text-slate-400 mb-1">导出清晰度倍率</label>
+            <select id="selScale" class="w-full bg-[#181d29] border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white outline-none focus:border-emerald-500">
+              <option value="1">1x 标准尺寸 (1200×896)</option>
+              <option value="2">2x 高清放大 (2400×1792)</option>
+              <option value="4" selected>4x 超清印刷级 (4800×3584)</option>
+            </select>
+          </div>
+          <div class="col-span-5">
+            <label class="block text-[10px] text-slate-400 mb-1">图片格式</label>
+            <select id="selFormat" class="w-full bg-[#181d29] border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white outline-none focus:border-emerald-500">
+              <option value="png" selected>PNG 无损高清</option>
+              <option value="jpeg">JPG 高质量</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <label id="wrapTransparent" class="flex items-center gap-1.5 cursor-pointer text-xs text-slate-300">
+            <input id="chkTransparent" type="checkbox" class="w-3.5 h-3.5 accent-emerald-500 rounded cursor-pointer" />
+            <span>透明背景 PNG</span>
+          </label>
+
+          <button id="btnDownload" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-semibold shadow-lg shadow-emerald-950/60 flex items-center justify-center gap-2 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+            <span>立即下载高清图片</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== 右侧 1:1 实时高清预览区 ==================== -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 relative checkerboard-bg">
+      <!-- 预览缩放控制悬浮条 -->
+      <div class="h-11 px-4 bg-[#141821]/90 backdrop-blur border-b border-slate-800/80 flex items-center justify-between z-10 shrink-0">
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>实时矢量预览 (基准画布 1200 × 896 px)</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 text-xs">
+          <button id="btnZoomOut" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer" title="缩小预览">－</button>
+          <span id="lblZoom" class="w-14 text-center font-mono text-slate-200">自适应</span>
+          <button id="btnZoomIn" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer" title="放大预览">＋</button>
+          <button id="btnZoomFit" type="button" class="px-2.5 py-1 rounded bg-blue-600/25 hover:bg-blue-600/40 text-blue-300 border border-blue-500/30 cursor-pointer">自适应窗口</button>
+          <button id="btnZoom100" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono cursor-pointer">100%</button>
+        </div>
+      </div>
+
+      <!-- 预览画布滚动容器 -->
+      <div id="previewViewport" class="flex-1 overflow-auto custom-scroll flex items-center justify-center p-4 sm:p-8 relative">
+        <div id="canvasWrapper" class="shadow-[0_18px_60px_rgba(0,0,0,0.65)] transition-all duration-75 origin-center">
+          <canvas id="receiptCanvas" class="block"></canvas>
+        </div>
+      </div>
+
+      <!-- 底部轻提示浮层 Toast -->
+      <div id="toastBox" class="pointer-events-none opacity-0 transition-opacity duration-300 fixed bottom-6 right-6 z-50 bg-slate-900/95 border border-emerald-500/40 text-emerald-300 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2">
+        <span id="toastText">已更新</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 核心渲染与交互逻辑脚本 ==================== -->
+  <script>
+    // =========================================================================
+    // 1. 原图 1:1 默认复刻状态数据
+    // =========================================================================
+    const DEFAULT_STATE = {
+      submitDate: '',
+      transDate: '',
+      printDate: '',
+      payerName: '武汉市港联物业服务有限公司',
+      payerAccount: '562644510502544732092',
+      payerRegion: '武汉',
+      beneName: '武汉市港联物业服务有限公司',
+      beneAccount: '4515662305232600114591',
+      beneRegion: '仙桃',
+      rawAmount: '177400',
+      omitZheng: true,
+      amountLower: '177,400.00',
+      amountUpper: '壹拾柒万柒仟肆佰元',
+      batchNo: '3924352101785122',
+      transNo: '7347176851',
+      method: '延时执行',
+      description: '预计2个工作日内到账',
+      tipZh: '提示：此回单为客户客户自行打印，仅供参考，实际交易信息请以银行盖章回单为准！',
+      tipEn: 'Notice:The slip is printed by the customer for reference purpose.The receipt affixed with!',
+      topLeftImg: {
+        dataUrl: '',
+        x: 175,
+        y: 78,
+        baseW: 0,
+        baseH: 0,
+        scale: 1
+      },
+      descRightImg: {
+        dataUrl: '',
+        x: 1045,
+        y: 708,
+        baseW: 0,
+        baseH: 0,
+        scale: 1
+      }
+    };
+
+    function cloneDefaultState() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    let state = cloneDefaultState();
+
+    // 已加载的高分辨率 Image 实例缓存（用于 1x/2x/4x 矢量级高清直接绘制）
+    const loadedOverlayImages = {
+      topLeftImg: null,
+      descRightImg: null
+    };
+
+    // 方向移动步进像素（1px 精细 / 5px 快速）与画布鼠标悬浮/拖拽交互状态
+    let nudgeStep = 1;
+    let activeHoverOverlayKey = null;
+    let draggingOverlay = null;
+
+    // 预览缩放状态 ('fit' 或 具体倍率数值)
+    let previewZoomMode = 'fit';
+    let manualZoom = 0.8;
+
+    // 逻辑画布固定尺寸
+    const LOGICAL_W = 1200;
+    const LOGICAL_H = 896;
+
+    // 字体族常量（严格还原原图中无衬线中文 + 宋体衬线英文混排特征）
+    const FONT_SANS = '"Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif';
+    const FONT_TITLE_EN = '"Microsoft YaHei", "Segoe UI", "Tahoma", sans-serif';
+    const FONT_SERIF_EN = '"SimSun", "NSimSun", "Songti SC", "STSong", "PMingLiU", Georgia, serif';
+
+    // =========================================================================
+    // 2. 人民币金额千分位格式化与标准中文大写转换算法
+    // =========================================================================
+    function formatLowerCurrency(numStr) {
+      const cleaned = String(numStr).replace(/[^\d.]/g, '');
+      if (!cleaned || isNaN(Number(cleaned))) return '';
+      const parts = cleaned.split('.');
+      const intPart = parts[0] ? String(BigInt(parts[0])) : '0';
+      const decPart = ((parts[1] || '') + '00').slice(0, 2);
+      const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return `${formattedInt}.${decPart}`;
+    }
+
+    function numberToChineseUpper(numStr, omitZhengOnInteger = true) {
+      const cleaned = String(numStr).replace(/[^\d.]/g, '');
+      if (!cleaned || isNaN(Number(cleaned))) return '';
+
+      const num = parseFloat(cleaned);
+      if (num > 999999999999.99) return '金额超出上限';
+      if (num === 0) return omitZhengOnInteger ? '零元' : '零元整';
+
+      const digits = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+      const radices = ['', '拾', '佰', '仟'];
+      const bigRadices = ['', '万', '亿'];
+
+      const parts = cleaned.split('.');
+      const integerStr = parts[0] ? String(parseInt(parts[0], 10)) : '0';
+      const decimalStr = ((parts[1] || '') + '00').slice(0, 2);
+
+      let result = '';
+
+      // 整数部分转换
+      if (parseInt(integerStr, 10) > 0) {
+        let zeroCount = 0;
+        const len = integerStr.length;
+        for (let i = 0; i < len; i++) {
+          const p = len - i - 1;
+          const d = parseInt(integerStr.charAt(i), 10);
+          const quotient = Math.floor(p / 4);
+          const modulus = p % 4;
+
+          if (d === 0) {
+            zeroCount++;
+          } else {
+            if (zeroCount > 0) {
+              result += digits[0];
+            }
+            zeroCount = 0;
+            result += digits[d] + radices[modulus];
+          }
+          if (modulus === 0 && zeroCount < 4) {
+            result += bigRadices[quotient];
+            zeroCount = 0;
+          }
+        }
+        result += '元';
+      }
+
+      // 小数角分转换（严格符合人民银行会计规范）
+      const jiao = parseInt(decimalStr.charAt(0), 10);
+      const fen = parseInt(decimalStr.charAt(1), 10);
+
+      if (jiao === 0 && fen === 0) {
+        if (!omitZhengOnInteger) {
+          result += '整';
+        }
+      } else {
+        if (jiao > 0) {
+          result += digits[jiao] + '角';
+        } else if (parseInt(integerStr, 10) > 0 && fen > 0) {
+          result += '零';
+        }
+        if (fen > 0) {
+          result += digits[fen] + '分';
+        }
+      }
+
+      return result;
+    }
+
+    // 生成首位非0的指定位数纯数字随机串
+    function generateRandomDigits(length) {
+      const first = Math.floor(Math.random() * 9) + 1;
+      let rest = '';
+      for (let i = 1; i < length; i++) {
+        rest += Math.floor(Math.random() * 10);
+      }
+      return String(first) + rest;
+    }
+
+    // =========================================================================
+    // 3. 1:1 高精度矢量绘制引擎（支持任意倍率 1x / 2x / 4x 无损缩放）
+    // =========================================================================
+    function renderReceiptToCanvas(canvas, scale = 1, transparentBg = false) {
+      canvas.width = Math.round(LOGICAL_W * scale);
+      canvas.height = Math.round(LOGICAL_H * scale);
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(scale, scale);
+
+      // 1) 画布背景填充
+      ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+      if (!transparentBg) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+      }
+
+      ctx.fillStyle = '#000000';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+
+      // 2) 顶部双行标题（左边缘严格对齐于 x = 330）
+      ctx.font = `400 27px ${FONT_SANS}`;
+      ctx.fillText('中国银行网上银行电子回单', 330, 56);
+
+      ctx.font = `400 27px ${FONT_TITLE_EN}`;
+      ctx.fillText('BOC Internet Banking Payment Advice', 330, 92);
+
+      // 3) 表格上方三栏日期区 (x = 26, 392, 758)
+      const dateCols = [
+        { x: 26, zh: '提交日期：', en: 'Submitting Date', val: state.submitDate },
+        { x: 392, zh: '交易日期：', en: 'Transaction Date', val: state.transDate },
+        { x: 758, zh: '打印日期：', en: 'Printing Date', val: state.printDate }
+      ];
+      dateCols.forEach(col => {
+        ctx.font = `400 17px ${FONT_SANS}`;
+        ctx.fillText(col.zh, col.x, 173);
+        if (col.val && col.val.trim() !== '') {
+          const labelW = ctx.measureText(col.zh).width;
+          ctx.font = `400 16.5px ${FONT_SANS}`;
+          ctx.fillText(col.val.trim(), col.x + labelW + 2, 173);
+        }
+        ctx.font = `400 16.5px ${FONT_SERIF_EN}`;
+        ctx.fillText(col.en, col.x, 196);
+      });
+
+      // 4) 核心表格网格坐标与线条绘制（6等分列宽 = 190）
+      const x0 = 30, x1 = 220, x2 = 410, x3 = 600, x4 = 790, x5 = 980, x6 = 1170;
+      const y0 = 221, y1 = 285, y2 = 348, y3 = 433, y4 = 495, y5 = 579, y6 = 642, y7 = 771;
+
+      // 外边框 (线宽 2.4px 纯黑)
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(x0, y0, x6 - x0, y7 - y0);
+
+      // 内部横竖分隔线 (线宽 1.2px #111111)
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = 1.2;
+      const drawLine = (sx, sy, ex, ey) => {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      };
+
+      // 内部竖线
+      drawLine(x1, y0, x1, y7); // x1 贯通到底
+      drawLine(x2, y0, x2, y3); // x2 上半部
+      drawLine(x3, y0, x3, y3); // x3 上段
+      drawLine(x3, y4, x3, y5); // x3 下段（第5行中间）
+      drawLine(x4, y0, x4, y3); // x4 上段
+      drawLine(x4, y4, x4, y5); // x4 下段（第5行执行方式右侧）
+      drawLine(x5, y0, x5, y3); // x5 上半部
+
+      // 内部横线（y1, y2 避开纵向跨3行合并的付款人/收款人大格）
+      drawLine(x1, y1, x3, y1);
+      drawLine(x4, y1, x6, y1);
+      drawLine(x1, y2, x3, y2);
+      drawLine(x4, y2, x6, y2);
+
+      // 全宽横线 y3, y4, y5, y6
+      drawLine(x0, y3, x6, y3);
+      drawLine(x0, y4, x6, y4);
+      drawLine(x0, y5, x6, y5);
+      drawLine(x0, y6, x6, y6);
+
+      // 5) 辅助函数：绘制粗体主标签单元格
+      const drawBoldLabelCell = (cellX, topY, bottomY, lines) => {
+        ctx.font = `700 16.5px ${FONT_SANS}`;
+        ctx.fillStyle = '#000000';
+        const lineH = 22;
+        const centerY = (topY + bottomY) / 2;
+        const startY = centerY - ((lines.length - 1) * lineH) / 2;
+        lines.forEach((line, i) => {
+          ctx.fillText(line, cellX + 8, startY + i * lineH);
+        });
+      };
+
+      drawBoldLabelCell(x0, y0, y3, ['付款人', 'Payer']);
+      drawBoldLabelCell(x3, y0, y3, ['收款人', 'Beneficiary']);
+      drawBoldLabelCell(x0, y3, y4, ['金额', 'Amount']);
+      drawBoldLabelCell(x0, y4, y5, ['转账批次号', 'Transfer Batch', 'NO.']);
+      drawBoldLabelCell(x3, y4, y5, ['执行方式', 'Transfer Method']);
+      drawBoldLabelCell(x0, y5, y6, ['网银交易序号', 'Transaction No.']);
+      drawBoldLabelCell(x0, y6, y7, ['附言', 'Description']);
+
+      // 6) 辅助函数：绘制次级中英混排标签单元格（首行雅黑，后续英文行宋体衬线）
+      const drawSubBilingualLabelCell = (cellX, topY, bottomY, zhLine, enLines) => {
+        const allLines = [zhLine, ...enLines];
+        const lineH = 21;
+        const centerY = (topY + bottomY) / 2;
+        const startY = centerY - ((allLines.length - 1) * lineH) / 2;
+
+        allLines.forEach((txt, idx) => {
+          ctx.font = idx === 0 ? `400 16.5px ${FONT_SANS}` : `400 16px ${FONT_SERIF_EN}`;
+          ctx.fillStyle = '#000000';
+          ctx.fillText(txt, cellX + 8, startY + idx * lineH);
+        });
+      };
+
+      drawSubBilingualLabelCell(x1, y0, y1, '付款人', ['Payer']);
+      drawSubBilingualLabelCell(x1, y1, y2, '付款账号', ['Debit A/C No.']);
+      drawSubBilingualLabelCell(x1, y2, y3, '转出账户地区', ['Region of From', 'Account']);
+
+      drawSubBilingualLabelCell(x4, y0, y1, '收款人', ['Beneficiary']);
+      drawSubBilingualLabelCell(x4, y1, y2, '收款账号', ['Bene A/C No.']);
+      drawSubBilingualLabelCell(x4, y2, y3, '转入账户地区', ['Region of To', 'Account']);
+
+      // 7) 辅助函数：自适应折行与超长自动微缩绘制单元格文本
+      const drawWrappedCellText = (text, cellX, topY, bottomY, maxW, baseFontSize = 16.8, fontStack = FONT_SANS, baseLineH = 21.5) => {
+        if (!text) return;
+        const cellH = bottomY - topY;
+        let fontSize = baseFontSize;
+        let lineH = baseLineH;
+
+        const computeLines = (fSize) => {
+          ctx.font = `400 ${fSize}px ${fontStack}`;
+          const rawParas = String(text).split('\n');
+          const out = [];
+          for (const para of rawParas) {
+            if (!para) {
+              out.push('');
+              continue;
+            }
+            let cur = '';
+            for (const ch of Array.from(para)) {
+              const test = cur + ch;
+              if (cur.length > 0 && ctx.measureText(test).width > maxW) {
+                out.push(cur);
+                cur = ch;
+              } else {
+                cur = test;
+              }
+            }
+            out.push(cur);
+          }
+          return out;
+        };
+
+        let lines = computeLines(fontSize);
+        let guard = 0;
+        while (lines.length * lineH > cellH - 6 && fontSize > 10 && guard < 20) {
+          fontSize -= 0.6;
+          lineH = fontSize * 1.24;
+          lines = computeLines(fontSize);
+          guard++;
+        }
+
+        ctx.font = `400 ${fontSize}px ${fontStack}`;
+        ctx.fillStyle = '#000000';
+        const centerY = (topY + bottomY) / 2;
+        const startY = centerY - ((lines.length - 1) * lineH) / 2;
+        lines.forEach((line, i) => {
+          ctx.fillText(line, cellX + 8, startY + i * lineH);
+        });
+      };
+
+      // 辅助函数：银行账号专用折行（纯数字/字母无换行时严格每行19字符，100%复刻原图 19+2 / 19+3 折行）
+      const drawAccountCellText = (accText, cellX, topY, bottomY) => {
+        if (!accText) return;
+        const str = String(accText);
+        if (!str.includes('\n') && /^[\da-zA-Z\s-]+$/.test(str) && str.length > 19) {
+          const chunked = [];
+          for (let i = 0; i < str.length; i += 19) {
+            chunked.push(str.slice(i, i + 19));
+          }
+          let fontSize = 16;
+          let lineH = 20.5;
+          const cellH = bottomY - topY;
+          while (chunked.length * lineH > cellH - 4 && fontSize > 11) {
+            fontSize -= 0.5;
+            lineH = fontSize * 1.22;
+          }
+          ctx.font = `400 ${fontSize}px ${FONT_SANS}`;
+          ctx.fillStyle = '#000000';
+          const centerY = (topY + bottomY) / 2;
+          const startY = centerY - ((chunked.length - 1) * lineH) / 2;
+          chunked.forEach((line, idx) => {
+            ctx.fillText(line, cellX + 8, startY + idx * lineH);
+          });
+        } else {
+          drawWrappedCellText(str, cellX, topY, bottomY, 174, 16, FONT_SANS, 20.5);
+        }
+      };
+
+      // 辅助函数：单行防溢出自适应微缩文本绘制
+      const drawSingleLineFit = (text, startX, centerY, maxW, baseSize, fontStack, weight = '400') => {
+        if (!text) return;
+        let fSize = baseSize;
+        ctx.font = `${weight} ${fSize}px ${fontStack}`;
+        while (ctx.measureText(text).width > maxW && fSize > 10) {
+          fSize -= 0.4;
+          ctx.font = `${weight} ${fSize}px ${fontStack}`;
+        }
+        ctx.fillStyle = '#000000';
+        ctx.fillText(text, startX, centerY);
+      };
+
+      // 8) 绘制所有可编辑数据单元格
+      // 付款人名称 & 收款人名称（最大行宽 162px 确保默认9个汉字精准在“服务”后换行）
+      drawWrappedCellText(state.payerName, x2, y0, y1, 162, 16.8, FONT_SANS, 21.5);
+      drawWrappedCellText(state.beneName, x5, y0, y1, 162, 16.8, FONT_SANS, 21.5);
+
+      // 付款账号 & 收款账号
+      drawAccountCellText(state.payerAccount, x2, y1, y2);
+      drawAccountCellText(state.beneAccount, x5, y1, y2);
+
+      // 转出地区 & 转入地区
+      drawWrappedCellText(state.payerRegion, x2, y2, y3, 172, 16.8, FONT_SANS, 21.5);
+      drawWrappedCellText(state.beneRegion, x5, y2, y3, 172, 16.8, FONT_SANS, 21.5);
+
+      // 第4行：金额区（大写 + 小写）
+      const upperPrefix = '人民币元（大写）：';
+      ctx.font = `400 16.8px ${FONT_SANS}`;
+      ctx.fillText(upperPrefix, 228, 454);
+      const upperPrefixW = ctx.measureText(upperPrefix).width;
+      const maxUpperValW = 678 - (228 + upperPrefixW);
+      drawSingleLineFit(state.amountUpper, 228 + upperPrefixW, 454, maxUpperValW, 16.8, FONT_SANS, '400');
+
+      ctx.font = `400 16px ${FONT_SERIF_EN}`;
+      ctx.fillText('（in uppercase）', 232, 477);
+
+      const lowerPrefix = '人民币元（小写）：';
+      ctx.font = `400 16.8px ${FONT_SANS}`;
+      ctx.fillText(lowerPrefix, 688, 454);
+      const lowerPrefixW = ctx.measureText(lowerPrefix).width;
+      const maxLowerValW = 1162 - (688 + lowerPrefixW);
+      // 原图小写金额数字呈现经典宋体衬线风格，优雅清晰
+      drawSingleLineFit(state.amountLower, 688 + lowerPrefixW, 454, maxLowerValW, 17, FONT_SERIF_EN, '400');
+
+      ctx.font = `400 16px ${FONT_SERIF_EN}`;
+      ctx.fillText('（in lowercase）', 692, 477);
+
+      // 第5行：转账批次号 & 执行方式
+      drawSingleLineFit(state.batchNo, 228, 537, 362, 16, FONT_SANS, '400');
+      drawSingleLineFit(state.method, 798, 537, 362, 16.8, FONT_SANS, '400');
+
+      // 第6行：网银交易序号
+      drawSingleLineFit(state.transNo, 228, 610.5, 930, 16, FONT_SANS, '400');
+
+      // 第7行：附言（支持多行垂直居中）
+      drawWrappedCellText(state.description, x1, y6, y7, 925, 16.8, FONT_SANS, 23);
+
+      // 9) 表格下方中英文提示（第7项可编辑区域）
+      drawSingleLineFit(state.tipZh, 26, 803, 1148, 16.5, FONT_SANS, '500');
+      drawSingleLineFit(state.tipEn, 26, 838, 1148, 16.5, FONT_SERIF_EN, '400');
+
+      // 10) 绘制顶层 PNG 透明背景叠加图片（左上角空白处中间 / 附言栏最右侧空白处）
+      // 采用高质量插值且不裁切边界，确保跨线印章或高清透明 Logo 在 1x/2x/4x 下均极致清晰
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      ['topLeftImg', 'descRightImg'].forEach(key => {
+        const cfg = state[key];
+        const imgObj = loadedOverlayImages[key];
+        if (cfg && cfg.dataUrl && imgObj && imgObj.complete && imgObj.naturalWidth > 0) {
+          const drawW = cfg.baseW * cfg.scale;
+          const drawH = cfg.baseH * cfg.scale;
+          const drawX = cfg.x - drawW / 2;
+          const drawY = cfg.y - drawH / 2;
+          ctx.drawImage(imgObj, drawX, drawY, drawW, drawH);
+
+          // 仅在预览画布鼠标悬停或拖拽图片时显示轻量辅助定位虚线框，导出高清图片时绝不绘制
+          if (canvas === receiptCanvas && (activeHoverOverlayKey === key || (draggingOverlay && draggingOverlay.key === key))) {
+            ctx.save();
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([4, 3]);
+            ctx.strokeRect(drawX - 2, drawY - 2, drawW + 4, drawH + 4);
+            ctx.restore();
+          }
+        }
+      });
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 4. 预览画布高清刷新与自适应视口缩放
+    // =========================================================================
+    const receiptCanvas = document.getElementById('receiptCanvas');
+    const previewViewport = document.getElementById('previewViewport');
+    const lblZoom = document.getElementById('lblZoom');
+    const chkTransparent = document.getElementById('chkTransparent');
+    const selFormat = document.getElementById('selFormat');
+
+    function updatePreview() {
+      const dpr = Math.max(2, window.devicePixelRatio || 1);
+      const useTrans = selFormat.value === 'png' && chkTransparent.checked;
+      renderReceiptToCanvas(receiptCanvas, dpr, useTrans);
+      applyPreviewZoom();
+    }
+
+    function applyPreviewZoom() {
+      if (!previewViewport) return;
+      let scale = manualZoom;
+      if (previewZoomMode === 'fit') {
+        const availW = Math.max(260, previewViewport.clientWidth - 48);
+        const availH = Math.max(220, previewViewport.clientHeight - 48);
+        scale = Math.min(1.15, availW / LOGICAL_W, availH / LOGICAL_H);
+        manualZoom = scale;
+        lblZoom.textContent = `自适应 ${Math.round(scale * 100)}%`;
+      } else {
+        lblZoom.textContent = `${Math.round(scale * 100)}%`;
+      }
+      receiptCanvas.style.width = `${Math.round(LOGICAL_W * scale)}px`;
+      receiptCanvas.style.height = `${Math.round(LOGICAL_H * scale)}px`;
+    }
+
+    window.addEventListener('resize', () => {
+      if (previewZoomMode === 'fit') applyPreviewZoom();
+    });
+
+    // =========================================================================
+    // 5. 表单双向同步与交互事件绑定
+    // =========================================================================
+    const els = {
+      submitDate: document.getElementById('inpSubmitDate'),
+      transDate: document.getElementById('inpTransDate'),
+      printDate: document.getElementById('inpPrintDate'),
+      payerName: document.getElementById('inpPayerName'),
+      payerAccount: document.getElementById('inpPayerAccount'),
+      payerRegion: document.getElementById('inpPayerRegion'),
+      beneName: document.getElementById('inpBeneName'),
+      beneAccount: document.getElementById('inpBeneAccount'),
+      beneRegion: document.getElementById('inpBeneRegion'),
+      rawAmount: document.getElementById('inpRawAmount'),
+      omitZheng: document.getElementById('chkOmitZheng'),
+      amountLower: document.getElementById('inpAmountLower'),
+      amountUpper: document.getElementById('inpAmountUpper'),
+      batchNo: document.getElementById('inpBatchNo'),
+      transNo: document.getElementById('inpTransNo'),
+      method: document.getElementById('inpMethod'),
+      description: document.getElementById('inpDesc'),
+      tipZh: document.getElementById('inpTipZh'),
+      tipEn: document.getElementById('inpTipEn')
+    };
+
+    function syncInputsFromState() {
+      els.submitDate.value = state.submitDate;
+      els.transDate.value = state.transDate;
+      els.printDate.value = state.printDate;
+      els.payerName.value = state.payerName;
+      els.payerAccount.value = state.payerAccount;
+      els.payerRegion.value = state.payerRegion;
+      els.beneName.value = state.beneName;
+      els.beneAccount.value = state.beneAccount;
+      els.beneRegion.value = state.beneRegion;
+      els.rawAmount.value = state.rawAmount;
+      els.omitZheng.checked = Boolean(state.omitZheng);
+      els.amountLower.value = state.amountLower;
+      els.amountUpper.value = state.amountUpper;
+      els.batchNo.value = state.batchNo;
+      els.transNo.value = state.transNo;
+      els.method.value = state.method;
+      els.description.value = state.description;
+      els.tipZh.value = state.tipZh;
+      els.tipEn.value = state.tipEn;
+      syncOverlayControlsUI();
+    }
+
+    // 同步两处 PNG 透明图片控制面板数值与显隐状态
+    function syncOverlayControlsUI() {
+      const pairs = [
+        {
+          key: 'topLeftImg',
+          ctrl: 'ctrlTopLeft',
+          btnRemove: 'btnRemoveTopLeft',
+          btnUpload: 'btnUploadTopLeft',
+          rngX: 'rngTopLeftX', valX: 'valTopLeftX',
+          rngY: 'rngTopLeftY', valY: 'valTopLeftY',
+          rngScale: 'rngTopLeftScale', valScale: 'valTopLeftScale'
+        },
+        {
+          key: 'descRightImg',
+          ctrl: 'ctrlDescRight',
+          btnRemove: 'btnRemoveDescRight',
+          btnUpload: 'btnUploadDescRight',
+          rngX: 'rngDescRightX', valX: 'valDescRightX',
+          rngY: 'rngDescRightY', valY: 'valDescRightY',
+          rngScale: 'rngDescRightScale', valScale: 'valDescRightScale'
+        }
+      ];
+
+      pairs.forEach(p => {
+        const cfg = state[p.key] || DEFAULT_STATE[p.key];
+        const hasImg = Boolean(cfg && cfg.dataUrl);
+        document.getElementById(p.ctrl).classList.toggle('hidden', !hasImg);
+        document.getElementById(p.btnRemove).classList.toggle('hidden', !hasImg);
+        document.getElementById(p.btnUpload).textContent = hasImg ? '更换图片' : '上传 PNG 图片';
+
+        if (hasImg) {
+          const rx = Math.round(cfg.x);
+          const ry = Math.round(cfg.y);
+          const rScale = Math.round((cfg.scale || 1) * 100);
+          document.getElementById(p.rngX).value = rx;
+          document.getElementById(p.valX).textContent = `${rx}px`;
+          document.getElementById(p.rngY).value = ry;
+          document.getElementById(p.valY).textContent = `${ry}px`;
+          document.getElementById(p.rngScale).value = rScale;
+          document.getElementById(p.valScale).textContent = `${rScale}%`;
+        }
+      });
+    }
+
+    // 根据 state 中的 dataUrl 还原高清 Image 对象（用于上传及 JSON 模板导入）
+    function reloadOverlayImageFromState(key, callback) {
+      const cfg = state[key];
+      if (!cfg || !cfg.dataUrl) {
+        loadedOverlayImages[key] = null;
+        if (callback) callback();
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        loadedOverlayImages[key] = img;
+        if (!cfg.baseW || !cfg.baseH) {
+          const maxW = key === 'topLeftImg' ? 210 : 160;
+          const maxH = key === 'topLeftImg' ? 85 : 115;
+          const fitRatio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1);
+          cfg.baseW = Number((img.naturalWidth * fitRatio).toFixed(2));
+          cfg.baseH = Number((img.naturalHeight * fitRatio).toFixed(2));
+        }
+        if (callback) callback();
+      };
+      img.src = cfg.dataUrl;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const txt = document.getElementById('toastText');
+      txt.textContent = msg;
+      box.classList.remove('opacity-0');
+      box.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100');
+        box.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    // 普通文本字段实时绑定
+    const directTextKeys = [
+      'submitDate', 'transDate', 'printDate',
+      'payerName', 'payerAccount', 'payerRegion',
+      'beneName', 'beneAccount', 'beneRegion',
+      'amountLower', 'amountUpper',
+      'batchNo', 'transNo', 'method',
+      'description', 'tipZh', 'tipEn'
+    ];
+    directTextKeys.forEach(key => {
+      els[key].addEventListener('input', (e) => {
+        state[key] = e.target.value;
+        updatePreview();
+      });
+    });
+
+    // 金额数字联动大小写与千分位
+    function recalculateAmountFromRaw() {
+      const val = els.rawAmount.value.trim();
+      state.rawAmount = val;
+      if (val === '') {
+        state.amountLower = '';
+        state.amountUpper = '';
+      } else {
+        state.amountLower = formatLowerCurrency(val);
+        state.amountUpper = numberToChineseUpper(val, state.omitZheng);
+      }
+      els.amountLower.value = state.amountLower;
+      els.amountUpper.value = state.amountUpper;
+      updatePreview();
+    }
+
+    els.rawAmount.addEventListener('input', recalculateAmountFromRaw);
+    els.omitZheng.addEventListener('change', (e) => {
+      state.omitZheng = e.target.checked;
+      if (state.rawAmount) {
+        state.amountUpper = numberToChineseUpper(state.rawAmount, state.omitZheng);
+        els.amountUpper.value = state.amountUpper;
+        updatePreview();
+      }
+    });
+
+    // ① 日期快捷按钮
+    document.getElementById('btnFillToday').addEventListener('click', () => {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const today = `${yyyy}/${mm}/${dd}`;
+      state.submitDate = today;
+      state.transDate = today;
+      state.printDate = today;
+      syncInputsFromState();
+      updatePreview();
+      showToast(`已填入日期：${today}`);
+    });
+
+    document.getElementById('btnClearDates').addEventListener('click', () => {
+      state.submitDate = '';
+      state.transDate = '';
+      state.printDate = '';
+      syncInputsFromState();
+      updatePreview();
+      showToast('已清空顶部日期，恢复原图留白状态');
+    });
+
+    // ③ 复制付款人名称
+    document.getElementById('btnCopyPayerName').addEventListener('click', () => {
+      state.beneName = state.payerName;
+      els.beneName.value = state.beneName;
+      updatePreview();
+      showToast('已复制付款人名称至收款人');
+    });
+
+    // ⑤ 单号随机生成
+    document.getElementById('btnRandomBatch').addEventListener('click', () => {
+      state.batchNo = generateRandomDigits(16);
+      els.batchNo.value = state.batchNo;
+      updatePreview();
+      showToast('已随机生成16位转账批次号');
+    });
+
+    document.getElementById('btnRandomTrans').addEventListener('click', () => {
+      state.transNo = generateRandomDigits(10);
+      els.transNo.value = state.transNo;
+      updatePreview();
+      showToast('已随机生成10位网银交易序号');
+    });
+
+    document.getElementById('btnRandomBothIds').addEventListener('click', () => {
+      state.batchNo = generateRandomDigits(16);
+      state.transNo = generateRandomDigits(10);
+      els.batchNo.value = state.batchNo;
+      els.transNo.value = state.transNo;
+      updatePreview();
+      showToast('已一键随机更新转账批次号与网银交易序号');
+    });
+
+    // 执行方式快捷标签
+    document.querySelectorAll('.quick-method').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.method = btn.getAttribute('data-method');
+        els.method.value = state.method;
+        updatePreview();
+      });
+    });
+
+    // ⑥ 附言快捷标签
+    document.querySelectorAll('.quick-desc').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.description = btn.getAttribute('data-desc');
+        els.description.value = state.description;
+        updatePreview();
+      });
+    });
+
+    // ⑦ 底部提示叠字切换快捷按钮
+    document.getElementById('btnFixDupWord').addEventListener('click', () => {
+      state.tipZh = state.tipZh.replace('客户客户', '客户');
+      els.tipZh.value = state.tipZh;
+      updatePreview();
+      showToast('已修正为单个“客户”');
+    });
+
+    document.getElementById('btnRestoreDupWord').addEventListener('click', () => {
+      state.tipZh = DEFAULT_STATE.tipZh;
+      els.tipZh.value = state.tipZh;
+      updatePreview();
+      showToast('已还原原图提示语');
+    });
+
+    // ⑧ 两处 PNG 透明图片上传、方向移动、缩放、画布直接拖拽交互
+    const OVERLAY_META = {
+      topLeftImg: { defaultX: 175, defaultY: 78, maxInitW: 210, maxInitH: 85, label: '左上角图片' },
+      descRightImg: { defaultX: 1045, defaultY: 708, maxInitW: 160, maxInitH: 115, label: '附言栏右侧图片' }
+    };
+
+    function handleOverlayUpload(key, file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('请上传 PNG 透明图片或有效图像文件');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        const img = new Image();
+        img.onload = () => {
+          const meta = OVERLAY_META[key];
+          const ratio = Math.min(meta.maxInitW / img.naturalWidth, meta.maxInitH / img.naturalHeight);
+          state[key] = {
+            dataUrl,
+            x: meta.defaultX,
+            y: meta.defaultY,
+            baseW: Number((img.naturalWidth * ratio).toFixed(2)),
+            baseH: Number((img.naturalHeight * ratio).toFixed(2)),
+            scale: 1
+          };
+          loadedOverlayImages[key] = img;
+          syncOverlayControlsUI();
+          updatePreview();
+          showToast(`已上传${meta.label}，可按钮微调或在右侧画布直接拖动`);
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 绑定上传、移除、复位按钮
+    document.getElementById('btnUploadTopLeft').addEventListener('click', () => {
+      document.getElementById('fileTopLeftImg').click();
+    });
+    document.getElementById('fileTopLeftImg').addEventListener('change', (e) => {
+      handleOverlayUpload('topLeftImg', e.target.files?.[0]);
+      e.target.value = '';
+    });
+    document.getElementById('btnRemoveTopLeft').addEventListener('click', () => {
+      state.topLeftImg = { ...DEFAULT_STATE.topLeftImg };
+      loadedOverlayImages.topLeftImg = null;
+      syncOverlayControlsUI();
+      updatePreview();
+      showToast('已移除左上角图片');
+    });
+    document.getElementById('btnResetTopLeft').addEventListener('click', () => {
+      state.topLeftImg.x = OVERLAY_META.topLeftImg.defaultX;
+      state.topLeftImg.y = OVERLAY_META.topLeftImg.defaultY;
+      state.topLeftImg.scale = 1;
+      syncOverlayControlsUI();
+      updatePreview();
+      showToast('已复位左上角图片位置与大小');
+    });
+
+    document.getElementById('btnUploadDescRight').addEventListener('click', () => {
+      document.getElementById('fileDescRightImg').click();
+    });
+    document.getElementById('fileDescRightImg').addEventListener('change', (e) => {
+      handleOverlayUpload('descRightImg', e.target.files?.[0]);
+      e.target.value = '';
+    });
+    document.getElementById('btnRemoveDescRight').addEventListener('click', () => {
+      state.descRightImg = { ...DEFAULT_STATE.descRightImg };
+      loadedOverlayImages.descRightImg = null;
+      syncOverlayControlsUI();
+      updatePreview();
+      showToast('已移除附言栏右侧图片');
+    });
+    document.getElementById('btnResetDescRight').addEventListener('click', () => {
+      state.descRightImg.x = OVERLAY_META.descRightImg.defaultX;
+      state.descRightImg.y = OVERLAY_META.descRightImg.defaultY;
+      state.descRightImg.scale = 1;
+      syncOverlayControlsUI();
+      updatePreview();
+      showToast('已复位附言栏右侧图片位置与大小');
+    });
+
+    // 1px 精细 / 5px 快速步进切换
+    const btnStep1 = document.getElementById('btnStep1');
+    const btnStep5 = document.getElementById('btnStep5');
+    btnStep1.addEventListener('click', () => {
+      nudgeStep = 1;
+      btnStep1.className = 'px-1.5 py-0.5 rounded bg-emerald-600 text-white font-medium cursor-pointer transition';
+      btnStep5.className = 'px-1.5 py-0.5 rounded text-slate-400 hover:text-white cursor-pointer transition';
+    });
+    btnStep5.addEventListener('click', () => {
+      nudgeStep = 5;
+      btnStep5.className = 'px-1.5 py-0.5 rounded bg-emerald-600 text-white font-medium cursor-pointer transition';
+      btnStep1.className = 'px-1.5 py-0.5 rounded text-slate-400 hover:text-white cursor-pointer transition';
+    });
+
+    // 上下左右方向微调（支持单击单步与按住连续移动）
+    function nudgeOverlay(key, dir) {
+      const cfg = state[key];
+      if (!cfg || !cfg.dataUrl) return;
+      if (dir === 'up') cfg.y = Math.max(-100, cfg.y - nudgeStep);
+      if (dir === 'down') cfg.y = Math.min(LOGICAL_H + 100, cfg.y + nudgeStep);
+      if (dir === 'left') cfg.x = Math.max(-100, cfg.x - nudgeStep);
+      if (dir === 'right') cfg.x = Math.min(LOGICAL_W + 100, cfg.x + nudgeStep);
+      syncOverlayControlsUI();
+      updatePreview();
+    }
+
+    let holdInterval = null;
+    let holdTimeout = null;
+    function stopHoldNudge() {
+      clearTimeout(holdTimeout);
+      clearInterval(holdInterval);
+      holdTimeout = null;
+      holdInterval = null;
+    }
+
+    document.querySelectorAll('.img-nudge-btn').forEach(btn => {
+      const key = btn.getAttribute('data-target');
+      const dir = btn.getAttribute('data-dir');
+      const startHold = (e) => {
+        e.preventDefault();
+        nudgeOverlay(key, dir);
+        stopHoldNudge();
+        holdTimeout = setTimeout(() => {
+          holdInterval = setInterval(() => nudgeOverlay(key, dir), 45);
+        }, 260);
+      };
+      btn.addEventListener('mousedown', startHold);
+      btn.addEventListener('touchstart', startHold, { passive: false });
+    });
+    window.addEventListener('mouseup', stopHoldNudge);
+    window.addEventListener('touchend', stopHoldNudge);
+
+    // 滑块调节 X / Y / Scale 与缩放按钮
+    [
+      { key: 'topLeftImg', rx: 'rngTopLeftX', ry: 'rngTopLeftY', rs: 'rngTopLeftScale' },
+      { key: 'descRightImg', rx: 'rngDescRightX', ry: 'rngDescRightY', rs: 'rngDescRightScale' }
+    ].forEach(({ key, rx, ry, rs }) => {
+      document.getElementById(rx).addEventListener('input', (e) => {
+        state[key].x = Number(e.target.value);
+        syncOverlayControlsUI();
+        updatePreview();
+      });
+      document.getElementById(ry).addEventListener('input', (e) => {
+        state[key].y = Number(e.target.value);
+        syncOverlayControlsUI();
+        updatePreview();
+      });
+      document.getElementById(rs).addEventListener('input', (e) => {
+        state[key].scale = Number(e.target.value) / 100;
+        syncOverlayControlsUI();
+        updatePreview();
+      });
+    });
+
+    document.querySelectorAll('.img-scale-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-target');
+        const delta = Number(btn.getAttribute('data-zoom'));
+        const cfg = state[key];
+        if (!cfg || !cfg.dataUrl) return;
+        cfg.scale = Math.max(0.1, Math.min(3.5, Number((cfg.scale + delta).toFixed(2))));
+        syncOverlayControlsUI();
+        updatePreview();
+      });
+    });
+
+    // 右侧预览画布直接鼠标拖拽移动图片 + 悬停滚轮无损缩放
+    function getLogicalPointFromEvent(clientX, clientY) {
+      const rect = receiptCanvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
+        y: ((clientY - rect.top) / rect.height) * LOGICAL_H
+      };
+    }
+
+    function hitTestOverlayImage(lx, ly) {
+      // 逆序检测保证后绘制的顶层图片优先命中
+      const keys = ['descRightImg', 'topLeftImg'];
+      for (const key of keys) {
+        const cfg = state[key];
+        if (cfg && cfg.dataUrl && loadedOverlayImages[key]) {
+          const w = cfg.baseW * cfg.scale;
+          const h = cfg.baseH * cfg.scale;
+          if (lx >= cfg.x - w / 2 && lx <= cfg.x + w / 2 && ly >= cfg.y - h / 2 && ly <= cfg.y + h / 2) {
+            return key;
+          }
+        }
+      }
+      return null;
+    }
+
+    receiptCanvas.addEventListener('mousedown', (e) => {
+      const pt = getLogicalPointFromEvent(e.clientX, e.clientY);
+      const hitKey = hitTestOverlayImage(pt.x, pt.y);
+      if (hitKey) {
+        e.preventDefault();
+        draggingOverlay = {
+          key: hitKey,
+          offsetX: pt.x - state[hitKey].x,
+          offsetY: pt.y - state[hitKey].y
+        };
+        receiptCanvas.style.cursor = 'grabbing';
+        updatePreview();
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (draggingOverlay) {
+        const pt = getLogicalPointFromEvent(e.clientX, e.clientY);
+        const cfg = state[draggingOverlay.key];
+        cfg.x = Math.max(0, Math.min(LOGICAL_W, Math.round(pt.x - draggingOverlay.offsetX)));
+        cfg.y = Math.max(0, Math.min(LOGICAL_H, Math.round(pt.y - draggingOverlay.offsetY)));
+        syncOverlayControlsUI();
+        updatePreview();
+        return;
+      }
+
+      if (e.target === receiptCanvas) {
+        const pt = getLogicalPointFromEvent(e.clientX, e.clientY);
+        const hitKey = hitTestOverlayImage(pt.x, pt.y);
+        if (hitKey !== activeHoverOverlayKey) {
+          activeHoverOverlayKey = hitKey;
+          receiptCanvas.style.cursor = hitKey ? 'grab' : 'default';
+          updatePreview();
+        }
+      } else if (activeHoverOverlayKey !== null) {
+        activeHoverOverlayKey = null;
+        receiptCanvas.style.cursor = 'default';
+        updatePreview();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (draggingOverlay) {
+        draggingOverlay = null;
+        receiptCanvas.style.cursor = activeHoverOverlayKey ? 'grab' : 'default';
+        updatePreview();
+      }
+    });
+
+    receiptCanvas.addEventListener('wheel', (e) => {
+      const pt = getLogicalPointFromEvent(e.clientX, e.clientY);
+      const hitKey = hitTestOverlayImage(pt.x, pt.y);
+      if (hitKey) {
+        e.preventDefault();
+        const cfg = state[hitKey];
+        const delta = e.deltaY < 0 ? 0.05 : -0.05;
+        cfg.scale = Math.max(0.1, Math.min(3.5, Number((cfg.scale + delta).toFixed(2))));
+        syncOverlayControlsUI();
+        updatePreview();
+      }
+    }, { passive: false });
+
+    // 恢复原图默认数据
+    document.getElementById('btnResetDefault').addEventListener('click', () => {
+      state = cloneDefaultState();
+      loadedOverlayImages.topLeftImg = null;
+      loadedOverlayImages.descRightImg = null;
+      syncInputsFromState();
+      updatePreview();
+      showToast('已恢复原图 1:1 初始默认数据');
+    });
+
+    // JSON 模板导出与导入
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `中行电子回单模板_${state.beneName || '默认'}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已保存 JSON 模板文件');
+    });
+
+    const jsonFileInput = document.getElementById('jsonFileInput');
+    document.getElementById('btnImportJson').addEventListener('click', () => {
+      jsonFileInput.click();
+    });
+
+    jsonFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const base = cloneDefaultState();
+          state = {
+            ...base,
+            ...parsed,
+            topLeftImg: { ...base.topLeftImg, ...(parsed.topLeftImg || {}) },
+            descRightImg: { ...base.descRightImg, ...(parsed.descRightImg || {}) }
+          };
+          reloadOverlayImageFromState('topLeftImg', () => {
+            reloadOverlayImageFromState('descRightImg', () => {
+              syncInputsFromState();
+              updatePreview();
+              showToast('JSON 模板导入成功！');
+            });
+          });
+        } catch (err) {
+          showToast('JSON 文件格式无效，请检查文件');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // 缩放控制按钮
+    document.getElementById('btnZoomFit').addEventListener('click', () => {
+      previewZoomMode = 'fit';
+      applyPreviewZoom();
+    });
+    document.getElementById('btnZoom100').addEventListener('click', () => {
+      previewZoomMode = 'manual';
+      manualZoom = 1;
+      applyPreviewZoom();
+    });
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      previewZoomMode = 'manual';
+      manualZoom = Math.min(2.5, Number((manualZoom + 0.12).toFixed(2)));
+      applyPreviewZoom();
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      previewZoomMode = 'manual';
+      manualZoom = Math.max(0.25, Number((manualZoom - 0.12).toFixed(2)));
+      applyPreviewZoom();
+    });
+
+    // 格式与透明背景联动
+    selFormat.addEventListener('change', () => {
+      const wrap = document.getElementById('wrapTransparent');
+      if (selFormat.value === 'jpeg') {
+        wrap.classList.add('opacity-40', 'pointer-events-none');
+      } else {
+        wrap.classList.remove('opacity-40', 'pointer-events-none');
+      }
+      updatePreview();
+    });
+    chkTransparent.addEventListener('change', updatePreview);
+
+    // 高清无损下载按钮
+    document.getElementById('btnDownload').addEventListener('click', () => {
+      const scale = Number(document.getElementById('selScale').value) || 4;
+      const format = selFormat.value;
+      const useTrans = format === 'png' && chkTransparent.checked;
+
+      const exportCanvas = document.createElement('canvas');
+      renderReceiptToCanvas(exportCanvas, scale, useTrans);
+
+      const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+      const ext = format === 'jpeg' ? 'jpg' : 'png';
+      const safeBene = (state.beneName || '回单').replace(/[\\/:*?"<>|\s]/g, '').slice(0, 14);
+      const safeAmt = (state.amountLower || '0').replace(/[^\d.,]/g, '');
+      const fileName = `中国银行电子回单_${safeBene}_${safeAmt}_${scale}x.${ext}`;
+
+      exportCanvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast(`已导出 ${exportCanvas.width}×${exportCanvas.height} 超清图片！`);
+      }, mime, 0.98);
+    });
+
+    // 初始化启动
+    window.onload = function () {
+      syncInputsFromState();
+      updatePreview();
+    };
+  </script>
+</body>
+</html>
