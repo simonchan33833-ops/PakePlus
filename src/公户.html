@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>企业网上银行 - 对公转账结果编辑工作台</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+  /* 全局重置与系统级原生字体栈 */
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "SimSun", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    background: #121419;
+    color: #333333;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+  }
+
+  /* ================= 左侧暗色编辑控制工作台 (360px) ================= */
+  .editor-sidebar {
+    width: 360px;
+    min-width: 360px;
+    height: 100vh;
+    background: #1e222b;
+    color: #e5e9f0;
+    border-right: 1px solid #2e3440;
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+    z-index: 30;
+  }
+
+  .sidebar-header {
+    padding: 13px 16px;
+    background: #171a21;
+    border-bottom: 1px solid #2e3440;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .sidebar-header h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: 0.3px;
+  }
+
+  .sidebar-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+  }
+
+  .sidebar-body::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .sidebar-body::-webkit-scrollbar-thumb {
+    background: #353b48;
+    border-radius: 3px;
+  }
+
+  .group-title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #7dd3fc;
+    margin: 14px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #2e3440;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .group-title:first-child {
+    margin-top: 0;
+  }
+
+  .field-row {
+    margin-bottom: 9px;
+  }
+
+  .field-row label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #9ca3af;
+    margin-bottom: 3px;
+  }
+
+  .field-row input[type="text"],
+  .field-row input[type="number"],
+  .field-row select {
+    width: 100%;
+    background: #14171d;
+    border: 1px solid #353b48;
+    color: #f3f4f6;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+
+  .field-row input[type="text"]:focus,
+  .field-row input[type="number"]:focus,
+  .field-row select:focus {
+    border-color: #3b82f6;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+
+  .upload-ctrl-box {
+    background: #14171d;
+    border: 1px solid #2e3440;
+    border-radius: 5px;
+    padding: 9px;
+    margin-bottom: 9px;
+  }
+
+  .upload-ctrl-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #cbd5e1;
+    margin-bottom: 7px;
+  }
+
+  .upload-ctrl-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .preset-size-wrap {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #2e3440;
+  }
+
+  .preset-size-label {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 4px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .btn-primary {
+    background: #2563eb;
+    color: #ffffff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #1d4ed8;
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background: #2e3440;
+    color: #e5e9f0;
+  }
+
+  .btn-secondary:hover {
+    background: #3b4252;
+  }
+
+  .btn-preset {
+    background: #1e222b;
+    color: #cbd5e1;
+    border: 1px solid #353b48;
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+
+  .btn-preset:hover {
+    background: #2b313e;
+    border-color: #4b5563;
+  }
+
+  .btn-preset.active {
+    background: rgba(37, 99, 235, 0.22);
+    border-color: #3b82f6;
+    color: #93c5fd;
+    font-weight: 600;
+  }
+
+  .btn-danger-ghost {
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.25);
+  }
+
+  .btn-danger-ghost:hover {
+    background: rgba(239, 68, 68, 0.22);
+  }
+
+  .sidebar-footer {
+    padding: 12px 16px;
+    background: #171a21;
+    border-top: 1px solid #2e3440;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .footer-select {
+    background: #14171d;
+    border: 1px solid #353b48;
+    color: #f3f4f6;
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-size: 12px;
+    outline: none;
+  }
+
+  /* ================= 右侧预览舞台 ================= */
+  .preview-stage {
+    flex: 1;
+    height: 100vh;
+    overflow: auto;
+    padding: 20px 24px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #121419;
+  }
+
+  .preview-toolbar {
+    width: 1280px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    color: #9ca3af;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .toolbar-tip b {
+    color: #e5e7eb;
+    font-weight: 500;
+  }
+
+  .zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .zoom-btn {
+    background: #1e222b;
+    border: 1px solid #2e3440;
+    color: #d1d5db;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .zoom-btn:hover {
+    background: #2e3440;
+    color: #fff;
+  }
+
+  /* ================= 1:1 像素级复刻浏览器与网银窗口 (1280px) ================= */
+  #captureTarget {
+    width: 1280px;
+    min-width: 1280px;
+    background: #f2f4f7;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    color: #333333;
+    position: relative;
+    transform-origin: top center;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "SimSun", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 数字与英文专用原生系统字体类 */
+  .num-font {
+    font-family: "Segoe UI", "Arial", "Helvetica Neue", sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.1px;
+  }
+
+  /* 1. Chrome 顶部标签栏 */
+  .chrome-tabs-bar {
+    height: 32px;
+    background: #dee1e6;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 8px 0 6px;
+  }
+
+  .tabs-left {
+    display: flex;
+    align-items: center;
+    height: 26px;
+  }
+
+  .active-tab {
+    width: 168px;
+    height: 26px;
+    background: #ffffff;
+    border-radius: 6px 6px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    font-size: 11.5px;
+    color: #3c4043;
+  }
+
+  .tab-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 标签页圆形自定义 PNG 图标位 (14x14px) */
+  .tab-favicon-slot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px dashed #9aa0a6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    position: relative;
+    transition: all 0.15s;
+  }
+
+  .tab-favicon-slot:hover {
+    border-color: #2563eb;
+    background: rgba(37, 99, 235, 0.08);
+  }
+
+  .tab-favicon-slot.has-icon {
+    border: none;
+    border-radius: 2px;
+  }
+
+  .tab-favicon-slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* 导出模式：未上传标签页图标时自动隐藏虚线框 */
+  #captureTarget.exporting-mode .tab-favicon-slot:not(.has-icon) {
+    border-color: transparent !important;
+    background: transparent !important;
+  }
+
+  .new-tab-btn {
+    margin-left: 8px;
+    color: #5f6368;
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .win-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-right: 6px;
+    height: 32px;
+    color: #444444;
+    font-size: 12px;
+  }
+
+  /* 2. Chrome 地址栏 */
+  .chrome-omnibox-bar {
+    height: 34px;
+    background: #ffffff;
+    border-bottom: 1px solid #e1e4e8;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 12px;
+  }
+
+  .nav-arrows {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #5f6368;
+    font-size: 13px;
+  }
+
+  .address-pill {
+    flex: 1;
+    height: 24px;
+    background: #f1f3f4;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 11.5px;
+    color: #3c4043;
+  }
+
+  .address-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .omnibox-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #5f6368;
+  }
+
+  .user-avatar-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #5f6368;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 3. 网银顶部白色 Header (860px 传统企业网银内网居中容器) */
+  .bank-header {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafd 100%);
+    border-bottom: 1px solid #c5d2e3;
+    position: relative;
+  }
+
+  .bank-header-top {
+    width: 860px;
+    margin: 0 auto;
+    height: 66px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  .bank-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+  }
+
+  /* 网银顶部主 LOGO 插槽（固定对齐，纯按钮控制大小，无画布拖拽与缩放手柄） */
+  .main-logo-slot {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    min-width: 116px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 2px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 11px;
+    padding: 0 10px;
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  }
+
+  .main-logo-slot:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+    background: #eff6ff;
+  }
+
+  .main-logo-slot.has-logo {
+    min-width: auto;
+    padding: 0;
+    background: transparent;
+    border: none;
+    cursor: default;
+  }
+
+  .main-logo-slot img {
+    height: 100%;
+    width: auto;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* 导出模式：未上传主 LOGO 时自动隐藏占位框与分割线 */
+  #captureTarget.exporting-mode .main-logo-slot:not(.has-logo) {
+    display: none !important;
+  }
+
+  #captureTarget.exporting-mode .main-logo-slot:not(.has-logo) + .brand-divider {
+    display: none !important;
+  }
+
+  .brand-divider {
+    width: 1px;
+    height: 28px;
+    background: #cfd8e3;
+    flex-shrink: 0;
+  }
+
+  .corp-bank-group {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.08;
+  }
+
+  .corp-cn {
+    font-family: "SimSun", "STSong", "Microsoft YaHei", serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a2433;
+    letter-spacing: 1.2px;
+  }
+
+  .corp-en {
+    font-family: "Arial Narrow", "Segoe UI", Arial, sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    color: #5c6b7e;
+    letter-spacing: 1.8px;
+    margin-top: 2px;
+    text-transform: uppercase;
+  }
+
+  .bank-user-meta {
+    text-align: right;
+    font-size: 11px;
+    color: #4a5568;
+    line-height: 1.75;
+  }
+
+  .bank-user-meta .meta-highlight {
+    color: #1a365d;
+    font-weight: 500;
+  }
+
+  .bank-user-meta .ukey-badge {
+    color: #15803d;
+    font-weight: 500;
+  }
+
+  .meta-sep {
+    color: #cbd5e1;
+    margin: 0 6px;
+  }
+
+  /* 4. 传统企业网银内网微渐变分割线导航栏 (860px 居中容器) */
+  .bank-nav-bar-wrap {
+    background: linear-gradient(180deg, #f3f6fb 0%, #e4ebf5 100%);
+    border-top: 1px solid #d5dfec;
+  }
+
+  .bank-nav {
+    width: 860px;
+    margin: 0 auto;
+    height: 34px;
+    display: flex;
+    align-items: stretch;
+    font-size: 12.5px;
+    color: #243447;
+    border-left: 1px solid #d5dfec;
+    white-space: nowrap;
+  }
+
+  .nav-item {
+    padding: 0 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: default;
+    letter-spacing: 0.3px;
+    border-right: 1px solid #d5dfec;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .nav-item.active {
+    background: linear-gradient(180deg, #004785 0%, #003366 100%);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 0 2.5px 0 #9e1b24;
+  }
+
+  /* 5. 主体内容区 (860px 传统企业网银内网容器) */
+  .bank-main {
+    width: 860px;
+    margin: 0 auto;
+    padding: 10px 0 28px;
+  }
+
+  .breadcrumb {
+    font-size: 11px;
+    color: #64748b;
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .breadcrumb span.current {
+    color: #1e293b;
+    font-weight: 600;
+  }
+
+  .result-card {
+    background: #ffffff;
+    border: 1px solid #cbd6e6;
+    border-radius: 0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    padding: 20px 24px 20px;
+  }
+
+  /* 交易状态横幅 */
+  .status-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: #fafbfd;
+    border: 1px solid #e1e8f2;
+  }
+
+  .status-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #d9382e;
+    color: #ffffff;
+    font-family: "Segoe UI", "Arial", sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .status-icon.success {
+    background: #15803d;
+  }
+
+  .status-text-box h1 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 3px;
+    letter-spacing: 0.2px;
+  }
+
+  .status-text-box p {
+    font-size: 11.5px;
+    color: #526071;
+    letter-spacing: 0.1px;
+  }
+
+  /* 传统企业网银四列交错紧凑明细网格（行高28px，标签列锁定142px单行不折行） */
+  .detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 12px;
+    border: 1px solid #d5dfec;
+  }
+
+  .detail-table td {
+    height: 28px;
+    border: 1px solid #d5dfec;
+    padding: 0 10px;
+    vertical-align: middle;
+    line-height: 1.35;
+  }
+
+  .detail-table td.label-col {
+    width: 142px;
+    min-width: 142px;
+    background: #f2f6fb;
+    color: #3b4b5e;
+    font-weight: 400;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .detail-table td.value-col {
+    background: #ffffff;
+    color: #1a2433;
+    text-align: left;
+  }
+
+  /* html2canvas 导出基线微调补偿 */
+  #captureTarget.exporting-mode .detail-table td {
+    padding-top: 1px;
+    padding-bottom: 4px;
+  }
+
+  .status-fail-text {
+    color: #d9382e;
+    font-weight: 600;
+  }
+
+  .status-ok-text {
+    color: #15803d;
+    font-weight: 600;
+  }
+
+  /* 交易凭证与跨行清算温馨提示栏 */
+  .bank-notice-box {
+    margin-top: 12px;
+    padding: 8px 12px;
+    background: #f8fafd;
+    border: 1px solid #dce5f2;
+    font-size: 11px;
+    line-height: 1.65;
+    color: #526071;
+  }
+
+  .bank-notice-box strong {
+    color: #1e3a5f;
+    font-weight: 600;
+  }
+
+  /* 底部传统企业网银内网直角微立体按钮组 */
+  .card-actions {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #e6edf5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .bank-btn {
+    min-width: 82px;
+    height: 26px;
+    padding: 0 14px;
+    border-radius: 1px;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    border: 1px solid #b8c6d8;
+    background: linear-gradient(180deg, #ffffff 0%, #ebf0f7 100%);
+    color: #243447;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .bank-btn.primary {
+    background: linear-gradient(180deg, #004785 0%, #003366 100%);
+    border-color: #002952;
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  /* 内联可编辑视觉提示（导出模式自动隐藏） */
+  #captureTarget:not(.exporting-mode) [contenteditable="true"]:hover {
+    outline: 1px dashed #3b82f6;
+    background-color: rgba(59, 130, 246, 0.04);
+  }
+  #captureTarget:not(.exporting-mode) [contenteditable="true"]:focus {
+    outline: 1.5px solid #2563eb;
+    background-color: rgba(59, 130, 246, 0.08);
+  }
+
+  /* ================= 导出成品核验兜底弹窗 ================= */
+  .export-modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(3px);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .export-modal-mask.show {
+    display: flex;
+  }
+
+  .export-modal-card {
+    background: #1e222b;
+    border: 1px solid #353b48;
+    border-radius: 8px;
+    max-width: 960px;
+    width: 100%;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+  }
+
+  .export-modal-head {
+    padding: 12px 16px;
+    background: #171a21;
+    border-bottom: 1px solid #2e3440;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #f3f4f6;
+    font-size: 13px;
+  }
+
+  .export-modal-body {
+    flex: 1;
+    overflow: auto;
+    padding: 16px;
+    background: #0f1115;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .export-modal-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  }
+
+  .export-modal-foot {
+    padding: 10px 16px;
+    background: #171a21;
+    border-top: 1px solid #2e3440;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #9ca3af;
+  }
+</style>
+</head>
+<body>
+
+  <!-- 左侧：控制与编辑侧边栏 (360px) -->
+  <aside class="editor-sidebar">
+    <div class="sidebar-header">
+      <h2>对公转账结果 · 编辑工作台</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnReset">恢复默认</button>
+    </div>
+
+    <div class="sidebar-body">
+      <div class="group-title">
+        <span>一、自定义 PNG 图标与主 LOGO 按钮控制</span>
+      </div>
+
+      <!-- 1. 浏览器标签页小图标 -->
+      <div class="upload-ctrl-box">
+        <div class="upload-ctrl-header">
+          <span>1. 浏览器标签页小图标（14×14px）</span>
+          <span id="tabIconState" style="color:#64748b;">未上传</span>
+        </div>
+        <div class="upload-ctrl-btns">
+          <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" id="btnUploadTabIcon">上传标签页图标 (PNG)</button>
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="btnClearTabIcon">清除</button>
+        </div>
+        <input type="file" id="fileTabIcon" accept="image/png,image/*" hidden>
+      </div>
+
+      <!-- 2. 网银顶部主 LOGO（纯按钮控制模式：上传 / 清除 / 三档尺寸预设） -->
+      <div class="upload-ctrl-box">
+        <div class="upload-ctrl-header">
+          <span>2. 网银顶部主 LOGO（固定居中对齐）</span>
+          <span id="mainLogoState" style="color:#64748b;">未上传</span>
+        </div>
+        <div class="upload-ctrl-btns">
+          <button type="button" class="btn btn-primary btn-sm" style="flex:1;" id="btnUploadMainLogo">上传主 LOGO (PNG)</button>
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="btnClearMainLogo">清除 LOGO</button>
+        </div>
+        <input type="file" id="fileMainLogo" accept="image/png,image/*" hidden>
+
+        <div class="preset-size-wrap">
+          <div class="preset-size-label">
+            <span>主 LOGO 高度尺寸预设</span>
+            <span id="logoPresetVal" style="color:#93c5fd;">标准 (30px)</span>
+          </div>
+          <div class="grid-3">
+            <button type="button" class="btn btn-preset" data-logo-height="24">小 (24px)</button>
+            <button type="button" class="btn btn-preset active" data-logo-height="30">标准 (30px)</button>
+            <button type="button" class="btn btn-preset" data-logo-height="38">大 (38px)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="group-title"><span>二、顶部客户与安全控件状态</span></div>
+      <div class="grid-2">
+        <div class="field-row">
+          <label><span>付款企业名称</span></label>
+          <input type="text" id="inCompanyName" value="北京某某商贸有限公司">
+        </div>
+        <div class="field-row">
+          <label><span>企业客户号</span></label>
+          <input type="text" id="inCustomerNo" value="8093124581">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field-row">
+          <label><span>操作员及角色</span></label>
+          <input type="text" id="inOperator" value="管理员（经办/授权）">
+        </div>
+        <div class="field-row">
+          <label><span>安全控件状态</span></label>
+          <input type="text" id="inUkeyStatus" value="已就绪（CFCA U盾）">
+        </div>
+      </div>
+      <div class="field-row">
+        <label><span>系统对公时间</span></label>
+        <input type="text" id="inSysTime" value="2020-01-03 18:58:37">
+      </div>
+
+      <div class="field-row">
+        <label><span>交易状态切换</span></label>
+        <select id="inStatusType">
+          <option value="fail" selected>交易失败（红色感叹号）</option>
+          <option value="success">交易成功（绿色对勾）</option>
+        </select>
+      </div>
+
+      <div class="field-row">
+        <label><span>主状态副标题说明</span></label>
+        <input type="text" id="inStatusDesc" value="我行已提交该笔转账，对方行返回失败，建议您联系对方银行">
+      </div>
+
+      <div class="group-title"><span>三、交易凭证与金额（自动大写联动）</span></div>
+      <div class="grid-2" id="receiptFieldsBox" style="display:none;">
+        <div class="field-row">
+          <label><span>电子回单编号（仅成功生成）</span></label>
+          <input type="text" id="inReceiptNo" value="2020010398412056">
+        </div>
+        <div class="field-row">
+          <label><span>电子回单验证码</span></label>
+          <input type="text" id="inVerifyCode" value="A8K9-3M2P-7X4Q">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field-row">
+          <label><span>转账金额（数字）</span></label>
+          <input type="text" id="inAmount" value="702,000.00">
+        </div>
+        <div class="field-row">
+          <label><span>优惠后费用 / 手续费</span></label>
+          <input type="text" id="inFee" value="0.00 元">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label><span>人民币大写（自动生成，可手动改）</span></label>
+        <input type="text" id="inAmountUpper" value="柒拾万贰仟元整">
+      </div>
+
+      <div class="grid-2">
+        <div class="field-row">
+          <label><span>业务类型</span></label>
+          <input type="text" id="inBizType" value="企业单笔转账">
+        </div>
+        <div class="field-row">
+          <label><span>交易序号</span></label>
+          <input type="text" id="inSerialNo" value="2003792534">
+        </div>
+      </div>
+
+      <div class="field-row" id="failReasonRow">
+        <label><span>失败原因</span></label>
+        <input type="text" id="inFailReason" value="业务检查错（RCPS.RJ05）">
+      </div>
+
+      <div class="field-row">
+        <label><span>付款后可用余额</span></label>
+        <input type="text" id="inBalance" value="3,482,910.50 元">
+      </div>
+
+      <div class="grid-2">
+        <div class="field-row">
+          <label><span>付款账户</span></label>
+          <input type="text" id="inPayAccount" value="3207 **** **** 8912">
+        </div>
+        <div class="field-row">
+          <label><span>付款单位名称</span></label>
+          <input type="text" id="inPayUnit" value="北京某某商贸有限公司">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label><span>付款行联行号（中国银行）</span></label>
+        <input type="text" id="inPayBankCode" value="104100000004">
+      </div>
+
+      <div class="group-title"><span>四、收款方、跨行联行号与附言</span></div>
+      <div class="grid-2">
+        <div class="field-row">
+          <label><span>收款人名称</span></label>
+          <input type="text" id="inPayeeName" value="梁二明">
+        </div>
+        <div class="field-row">
+          <label><span>收款银行（跨行）</span></label>
+          <input type="text" id="inPayeeBank" value="中国工商银行北京市分行营业部">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field-row">
+          <label><span>收款账号</span></label>
+          <input type="text" id="inPayeeAccount" value="6217 8581 0004 5893 786">
+        </div>
+        <div class="field-row">
+          <label><span>收款行联行号（他行）</span></label>
+          <input type="text" id="inPayeeBankCode" value="102100099996">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field-row">
+          <label><span>清算渠道 / 转账方式</span></label>
+          <input type="text" id="inTransferMode" value="实时（跨行大额支付系统 HVPS）">
+        </div>
+        <div class="field-row">
+          <label><span>附言 / 摘要</span></label>
+          <input type="text" id="inRemark" value="货款结算">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label><span>浏览器地址栏 URL</span></label>
+        <input type="text" id="inBrowserUrl" value="https://igtb.bankofchina.com/corp/transfer/singleResult.do">
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="grid-2">
+        <select id="exportScale" class="footer-select">
+          <option value="1">1x 原尺寸 (1280px)</option>
+          <option value="2" selected>2x 高清导出 (2560px)</option>
+          <option value="3">3x 超清导出 (3840px)</option>
+        </select>
+        <select id="exportFormat" class="footer-select">
+          <option value="png" selected>PNG 无损格式</option>
+          <option value="jpeg">JPG 高画质</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary" id="btnExportImage">导出高清图片</button>
+    </div>
+  </aside>
+
+  <!-- 右侧：1:1 原图还原实时预览舞台 -->
+  <main class="preview-stage" id="previewStage">
+    <div class="preview-toolbar">
+      <span class="toolbar-tip">
+        提示：在左侧面板上传主 LOGO 并切换尺寸预设；点击画布中的<b>任意文字</b>均可原地编辑，导出时自动隐藏辅助虚线框。
+      </span>
+      <div class="zoom-controls">
+        <span id="exportStatus" style="margin-right:6px;">就绪</span>
+        <button type="button" class="zoom-btn" id="btnZoomOut">－</button>
+        <span id="zoomLabel" style="min-width:38px;text-align:center;">100%</span>
+        <button type="button" class="zoom-btn" id="btnZoomIn">＋</button>
+        <button type="button" class="zoom-btn" id="btnZoomFit">适配窗口</button>
+      </div>
+    </div>
+
+    <div id="captureTarget">
+      <!-- 1. Chrome 顶部标签栏 -->
+      <div class="chrome-tabs-bar">
+        <div class="tabs-left">
+          <div class="active-tab">
+            <div class="tab-title-wrap">
+              <!-- 标签页圆形 PNG 图标上传槽 -->
+              <span class="tab-favicon-slot" id="tabFaviconSlot" title="点击上传浏览器标签页 PNG 小图标">
+                <img id="tabFaviconImg" src="" alt="" style="display:none;">
+              </span>
+              <span contenteditable="true">企业网银</span>
+            </div>
+            <span style="color:#5f6368;font-size:12px;">×</span>
+          </div>
+          <span class="new-tab-btn">+</span>
+        </div>
+        <div class="win-controls">
+          <span>—</span>
+          <span>▢</span>
+          <span>✕</span>
+        </div>
+      </div>
+
+      <!-- 2. Chrome 地址栏 -->
+      <div class="chrome-omnibox-bar">
+        <div class="nav-arrows">
+          <span>←</span>
+          <span style="color:#bdc1c6;">→</span>
+          <span>↻</span>
+        </div>
+        <div class="address-pill">
+          <div class="address-left">
+            <svg width="10" height="12" viewBox="0 0 10 12" fill="#5f6368">
+              <path d="M8 4.5h-.5V3a2.5 2.5 0 0 0-5 0v1.5H2A1.5 1.5 0 0 0 .5 6v4.5A1.5 1.5 0 0 0 2 12h6a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 8 4.5zm-4-1.5a1 1 0 0 1 2 0v1.5H4V3z"/>
+            </svg>
+            <span id="outBrowserUrl" class="num-font" contenteditable="true">https://igtb.bankofchina.com/corp/transfer/singleResult.do</span>
+          </div>
+          <span style="color:#5f6368;font-size:13px;">☆</span>
+        </div>
+        <div class="omnibox-right">
+          <div class="user-avatar-dot">
+            <svg width="10" height="10" viewBox="0 0 16 16" fill="#fff">
+              <circle cx="8" cy="5" r="3"/>
+              <path d="M2 14c0-3 2.5-5 6-5s6 2 6 5"/>
+            </svg>
+          </div>
+          <span style="font-weight:bold;letter-spacing:1px;">⋮</span>
+        </div>
+      </div>
+
+      <!-- 3. 网银顶部白色 Header -->
+      <header class="bank-header">
+        <div class="bank-header-top">
+          <div class="bank-brand">
+            <!-- 主 LOGO 自定义上传槽（纯按钮控制尺寸，无拖拽与缩放手柄） -->
+            <div class="main-logo-slot" id="mainLogoSlot" title="点击上传透明 PNG 主 LOGO，可在左侧控制面板切换小/标准/大尺寸">
+              <span id="mainLogoPlaceholder">点击上传主 LOGO</span>
+              <img id="mainLogoImg" src="" alt="主 LOGO" style="display:none;">
+            </div>
+            <div class="brand-divider" id="brandDivider"></div>
+            <div class="corp-bank-group">
+              <span class="corp-cn" contenteditable="true">企业网上银行</span>
+              <span class="corp-en" contenteditable="true">CORPORATE BANKING</span>
+            </div>
+          </div>
+
+          <div class="bank-user-meta">
+            <div>
+              欢迎您，<span id="outCompanyName" class="meta-highlight" contenteditable="true">北京某某商贸有限公司</span>（客户号：<span id="outCustomerNo" class="num-font" contenteditable="true">8093124581</span>）
+              <span class="meta-sep">|</span>
+              操作员：<span id="outOperator" contenteditable="true">管理员（经办/授权）</span>
+              <span class="meta-sep">|</span>
+              <span style="color:#1b4d89;font-weight:500;">安全退出</span>
+            </div>
+            <div>
+              系统对公时间：<span id="outSysTime" class="num-font" contenteditable="true">2020-01-03 18:58:37</span>
+              <span class="meta-sep">|</span>
+              加密控件：<span id="outUkeyStatus" class="ukey-badge" contenteditable="true">已就绪（CFCA U盾）</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 传统金融网银微渐变导航菜单栏 -->
+        <div class="bank-nav-bar-wrap">
+          <nav class="bank-nav">
+            <div class="nav-item" contenteditable="true">首页</div>
+            <div class="nav-item" contenteditable="true">账户管理</div>
+            <div class="nav-item active" contenteditable="true">转账汇款</div>
+            <div class="nav-item" contenteditable="true">代收代付</div>
+            <div class="nav-item" contenteditable="true">投资理财</div>
+            <div class="nav-item" contenteditable="true">客户服务</div>
+            <div class="nav-item" contenteditable="true">安全中心</div>
+          </nav>
+        </div>
+      </header>
+
+      <!-- 5. 主体内容区 -->
+      <main class="bank-main">
+        <div class="breadcrumb">
+          <div>
+            当前位置：转账汇款 &nbsp;&gt;&nbsp; 交易查询与凭证 &nbsp;&gt;&nbsp; <span class="current">对公转账交易详情</span>
+          </div>
+          <div style="color:#64748b;">
+            渠道标识：<span class="num-font" contenteditable="true">EBANK-CORP-V6.2</span>
+          </div>
+        </div>
+
+        <div class="result-card">
+          <div class="status-banner">
+            <div class="status-icon" id="outStatusIcon">!</div>
+            <div class="status-text-box">
+              <h1 id="outBannerTitle" contenteditable="true">交易失败（<span class="num-font">702,000.00</span>元）</h1>
+              <p id="outStatusDesc" contenteditable="true">我行已提交该笔转账，对方行返回失败，建议您联系对方银行</p>
+            </div>
+          </div>
+
+          <!-- 传统企业网银四列交错紧凑交易详情表（标签列锁定142px单行不折行） -->
+          <table class="detail-table">
+            <colgroup>
+              <col style="width: 142px;">
+              <col style="width: 268px;">
+              <col style="width: 142px;">
+              <col style="width: 260px;">
+            </colgroup>
+            <tr>
+              <td class="label-col" contenteditable="true">业务类型：</td>
+              <td class="value-col" id="outBizType" contenteditable="true">企业单笔转账</td>
+              <td class="label-col" contenteditable="true">交易序号：</td>
+              <td class="value-col num-font" id="outSerialNo" contenteditable="true">2003792534</td>
+            </tr>
+            <tr>
+              <td class="label-col" contenteditable="true">交易状态：</td>
+              <td class="value-col"><span id="outStatusCell" class="status-fail-text" contenteditable="true">交易失败</span></td>
+              <td class="label-col" contenteditable="true">清算渠道：</td>
+              <td class="value-col" id="outTransferMode" contenteditable="true">实时（跨行大额支付系统 HVPS）</td>
+            </tr>
+            <tr id="outFailReasonRow">
+              <td class="label-col" contenteditable="true">失败原因：</td>
+              <td colspan="3" class="value-col" id="outFailReason" contenteditable="true">业务检查错（<span class="num-font">RCPS.RJ05</span>）</td>
+            </tr>
+            <tr id="outReceiptRow" style="display:none;">
+              <td class="label-col" contenteditable="true">电子回单编号：</td>
+              <td class="value-col num-font" id="outReceiptNo" contenteditable="true">2020010398412056</td>
+              <td class="label-col" contenteditable="true">电子回单验证码：</td>
+              <td class="value-col num-font" id="outVerifyCode" contenteditable="true" style="font-weight:600;color:#004785;">A8K9-3M2P-7X4Q</td>
+            </tr>
+            <tr>
+              <td class="label-col" contenteditable="true">转账金额：</td>
+              <td colspan="3" class="value-col" id="outAmountFull" contenteditable="true"><span class="num-font" style="font-weight:600;">702,000.00</span> 元（人民币：柒拾万贰仟元整）</td>
+            </tr>
+            <tr>
+              <td class="label-col" contenteditable="true">优惠后费用/手续费：</td>
+              <td class="value-col num-font" id="outFee" contenteditable="true">0.00 元</td>
+              <td class="label-col" contenteditable="true">付款后可用余额：</td>
+              <td class="value-col num-font" id="outBalance" contenteditable="true">3,482,910.50 元</td>
+            </tr>
+            <tr>
+              <td class="label-col" contenteditable="true">付款单位名称：</td>
+              <td class="value-col" id="outPayUnit" contenteditable="true">北京某某商贸有限公司</td>
+              <td class="label-col" contenteditable="true">付款账户：</td>
+              <td class="value-col num-font" id="outPayAccount" contenteditable="true">3207 **** **** 8912</td>
+            </tr>
+            <tr>
+              <td class="label-col" contenteditable="true">付款行联行号：</td>
+              <td class="value-col num-font" id="outPayBankCode" contenteditable="true">104100000004</td>
+              <td class="label-col" contenteditable="true">附言 / 摘要：</td>
+              <td class="value-col" id="outRemark" contenteditable="true">货款结算</td>
+            </tr>
+            <tr>
+              <td class="label-col" contenteditable="true">收款人名称：</td>
+              <td class="value-col" id="outPayeeName" contenteditable="true">梁二明</td>
+              <td class="label-col" contenteditable="true">收款账号：</td>
+              <td class="value-col num-font" id="outPayeeAccount" contenteditable="true">6217 8581 0004 5893 786</td>
+            </tr>
+            <tr>
+              <td class="label-col" contenteditable="true">收款银行：</td>
+              <td class="value-col" id="outPayeeBank" contenteditable="true">中国工商银行北京市分行营业部</td>
+              <td class="label-col" contenteditable="true">收款行联行号：</td>
+              <td class="value-col num-font" id="outPayeeBankCode" contenteditable="true">102100099996</td>
+            </tr>
+          </table>
+
+          <!-- 交易凭证与跨行清算温馨提示区 -->
+          <div class="bank-notice-box" id="outNoticeBox" contenteditable="true">
+            <strong>温馨提示：</strong>1. 该笔跨行大额支付系统（HVPS）转账交易未成功，系统不生成正式电子回单；您可点击“打印交易凭证”或“下载失败通知书”留存对账依据；2. 失败原因 <span class="num-font">RCPS.RJ05</span> 通常为收款行账户状态异常或户名账号不符，请核实收款方开户行及账号后重新发起。
+          </div>
+
+          <!-- 传统企业网银内网直角微立体按钮（交易失败与成功动态切换） -->
+          <div class="card-actions" id="cardActionsBar">
+            <div class="bank-btn" id="btnPrintVoucher" contenteditable="true">打印交易凭证</div>
+            <div class="bank-btn" id="btnDownloadNotice" contenteditable="true">下载失败通知书</div>
+            <div class="bank-btn primary" contenteditable="true">再转一笔</div>
+            <div class="bank-btn" contenteditable="true">返回</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </main>
+
+  <!-- 导出成品核验预览弹窗 -->
+  <div class="export-modal-mask" id="exportModal">
+    <div class="export-modal-card">
+      <div class="export-modal-head">
+        <span id="modalTitle">高清导出成品预览（可直接右键“复制图片”或点击下方下载）</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseModal">关闭</button>
+      </div>
+      <div class="export-modal-body">
+        <img id="modalPreviewImg" src="" alt="导出预览图">
+      </div>
+      <div class="export-modal-foot">
+        <span>提示：在预览图片上点击鼠标右键 →「复制图片」可直接粘贴发送</span>
+        <a id="modalDownloadLink" href="#" download="对公转账结果.png" class="btn btn-primary btn-sm" style="text-decoration:none;">保存到本地文件</a>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const captureTarget = document.getElementById('captureTarget');
+  const previewStage = document.getElementById('previewStage');
+  const zoomLabel = document.getElementById('zoomLabel');
+  let currentZoom = 1;
+
+  // 舞台缩放控制
+  function setStageZoom(scale) {
+    if (!captureTarget) return;
+    currentZoom = Math.min(1.5, Math.max(0.4, Number(scale.toFixed(2))));
+    captureTarget.style.transform = `scale(${currentZoom})`;
+    captureTarget.style.marginBottom = `${(currentZoom - 1) * captureTarget.offsetHeight}px`;
+    if (zoomLabel) zoomLabel.textContent = `${Math.round(currentZoom * 100)}%`;
+  }
+
+  function fitStageZoom() {
+    if (!previewStage) return;
+    const availW = previewStage.clientWidth - 48;
+    const scale = availW < 1280 ? Math.max(0.45, availW / 1280) : 1;
+    setStageZoom(scale);
+  }
+
+  const btnZoomOut = document.getElementById('btnZoomOut');
+  const btnZoomIn = document.getElementById('btnZoomIn');
+  const btnZoomFit = document.getElementById('btnZoomFit');
+  if (btnZoomOut) btnZoomOut.addEventListener('click', () => setStageZoom(currentZoom - 0.1));
+  if (btnZoomIn) btnZoomIn.addEventListener('click', () => setStageZoom(currentZoom + 0.1));
+  if (btnZoomFit) btnZoomFit.addEventListener('click', fitStageZoom);
+  window.addEventListener('resize', fitStageZoom);
+  window.addEventListener('load', fitStageZoom);
+
+  // ================= 1. 浏览器标签页圆形 PNG 图标上传逻辑 =================
+  const tabFaviconSlot = document.getElementById('tabFaviconSlot');
+  const fileTabIcon = document.getElementById('fileTabIcon');
+  const btnUploadTabIcon = document.getElementById('btnUploadTabIcon');
+  const btnClearTabIcon = document.getElementById('btnClearTabIcon');
+  const tabFaviconImg = document.getElementById('tabFaviconImg');
+  const tabIconState = document.getElementById('tabIconState');
+
+  function triggerTabIconUpload(e) {
+    if (e) e.stopPropagation();
+    if (fileTabIcon) fileTabIcon.click();
+  }
+
+  if (tabFaviconSlot) tabFaviconSlot.addEventListener('click', triggerTabIconUpload);
+  if (btnUploadTabIcon) btnUploadTabIcon.addEventListener('click', triggerTabIconUpload);
+
+  if (fileTabIcon) {
+    fileTabIcon.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (tabFaviconImg) {
+          tabFaviconImg.src = ev.target.result;
+          tabFaviconImg.style.display = 'block';
+        }
+        if (tabFaviconSlot) tabFaviconSlot.classList.add('has-icon');
+        if (tabIconState) {
+          tabIconState.textContent = '已上传';
+          tabIconState.style.color = '#4ade80';
+        }
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+  }
+
+  if (btnClearTabIcon) {
+    btnClearTabIcon.addEventListener('click', () => {
+      if (tabFaviconImg) {
+        tabFaviconImg.src = '';
+        tabFaviconImg.style.display = 'none';
+      }
+      if (tabFaviconSlot) tabFaviconSlot.classList.remove('has-icon');
+      if (tabIconState) {
+        tabIconState.textContent = '未上传';
+        tabIconState.style.color = '#64748b';
+      }
+      if (fileTabIcon) fileTabIcon.value = '';
+    });
+  }
+
+  // ================= 2. 网银顶部主 LOGO：纯按钮控制模式（上传 / 清除 / 尺寸预设） =================
+  const mainLogoSlot = document.getElementById('mainLogoSlot');
+  const mainLogoPlaceholder = document.getElementById('mainLogoPlaceholder');
+  const mainLogoImg = document.getElementById('mainLogoImg');
+  const fileMainLogo = document.getElementById('fileMainLogo');
+  const btnUploadMainLogo = document.getElementById('btnUploadMainLogo');
+  const btnClearMainLogo = document.getElementById('btnClearMainLogo');
+  const mainLogoState = document.getElementById('mainLogoState');
+  const logoPresetVal = document.getElementById('logoPresetVal');
+  const presetBtns = document.querySelectorAll('[data-logo-height]');
+
+  let hasMainLogo = false;
+  let currentLogoHeight = 30;
+
+  const presetLabelMap = {
+    24: '小 (24px)',
+    30: '标准 (30px)',
+    38: '大 (38px)'
+  };
+
+  function applyMainLogoHeight(heightPx) {
+    currentLogoHeight = Number(heightPx) || 30;
+    if (mainLogoSlot) {
+      mainLogoSlot.style.height = `${currentLogoHeight}px`;
+    }
+    if (logoPresetVal) {
+      logoPresetVal.textContent = presetLabelMap[currentLogoHeight] || `${currentLogoHeight}px`;
+    }
+    presetBtns.forEach((btn) => {
+      const btnH = Number(btn.getAttribute('data-logo-height'));
+      btn.classList.toggle('active', btnH === currentLogoHeight);
+    });
+  }
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyMainLogoHeight(btn.getAttribute('data-logo-height'));
+    });
+  });
+
+  if (btnUploadMainLogo) {
+    btnUploadMainLogo.addEventListener('click', () => {
+      if (fileMainLogo) fileMainLogo.click();
+    });
+  }
+
+  // 仅在未上传主 LOGO 时点击占位框触发文件选择
+  if (mainLogoSlot) {
+    mainLogoSlot.addEventListener('click', () => {
+      if (!hasMainLogo && fileMainLogo) {
+        fileMainLogo.click();
+      }
+    });
+  }
+
+  if (fileMainLogo) {
+    fileMainLogo.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        hasMainLogo = true;
+        if (mainLogoImg) {
+          mainLogoImg.src = ev.target.result;
+          mainLogoImg.style.display = 'block';
+        }
+        if (mainLogoPlaceholder) mainLogoPlaceholder.style.display = 'none';
+        if (mainLogoSlot) mainLogoSlot.classList.add('has-logo');
+        if (mainLogoState) {
+          mainLogoState.textContent = '已上传';
+          mainLogoState.style.color = '#4ade80';
+        }
+        applyMainLogoHeight(currentLogoHeight);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+  }
+
+  if (btnClearMainLogo) {
+    btnClearMainLogo.addEventListener('click', () => {
+      hasMainLogo = false;
+      if (mainLogoImg) {
+        mainLogoImg.src = '';
+        mainLogoImg.style.display = 'none';
+      }
+      if (mainLogoPlaceholder) mainLogoPlaceholder.style.display = 'inline';
+      if (mainLogoSlot) mainLogoSlot.classList.remove('has-logo');
+      if (mainLogoState) {
+        mainLogoState.textContent = '未上传';
+        mainLogoState.style.color = '#64748b';
+      }
+      if (fileMainLogo) fileMainLogo.value = '';
+    });
+  }
+
+  applyMainLogoHeight(30);
+
+  // ================= 3. 人民币数字转大写算法 =================
+  function numberToChineseRMB(numStr) {
+    const clean = String(numStr).replace(/,/g, '').replace(/[^\d.]/g, '');
+    const n = parseFloat(clean);
+    if (isNaN(n)) return '';
+    if (n === 0) return '零元整';
+
+    const fraction = ['角', '分'];
+    const digit = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+    const unit = [['元', '万', '亿'], ['', '拾', '佰', '仟']];
+    let head = n < 0 ? '欠' : '';
+    let num = Math.abs(n);
+    let s = '';
+
+    for (let i = 0; i < fraction.length; i++) {
+      s += (digit[Math.floor(num * 10 * Math.pow(10, i)) % 10] + fraction[i]).replace(/零./, '');
+    }
+    s = s || '整';
+    num = Math.floor(num);
+
+    for (let i = 0; i < unit[0].length && num > 0; i++) {
+      let p = '';
+      for (let j = 0; j < unit[1].length && num > 0; j++) {
+        p = digit[num % 10] + unit[1][j] + p;
+        num = Math.floor(num / 10);
+      }
+      s = p.replace(/(零.)*零$/, '').replace(/^$/, '零') + unit[0][i] + s;
+    }
+    return head + s.replace(/(零.)*零元/, '元').replace(/(零.)+/g, '零').replace(/^整$/, '零元整');
+  }
+
+  function formatMoney(val) {
+    const clean = String(val).replace(/,/g, '').trim();
+    const num = parseFloat(clean);
+    if (isNaN(num)) return val;
+    return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // ================= 4. 左侧表单与右侧预览双向同步 =================
+  const fieldPairs = [
+    ['inCompanyName', 'outCompanyName'],
+    ['inCustomerNo', 'outCustomerNo'],
+    ['inOperator', 'outOperator'],
+    ['inUkeyStatus', 'outUkeyStatus'],
+    ['inSysTime', 'outSysTime'],
+    ['inStatusDesc', 'outStatusDesc'],
+    ['inReceiptNo', 'outReceiptNo'],
+    ['inVerifyCode', 'outVerifyCode'],
+    ['inBizType', 'outBizType'],
+    ['inSerialNo', 'outSerialNo'],
+    ['inFailReason', 'outFailReason'],
+    ['inFee', 'outFee'],
+    ['inBalance', 'outBalance'],
+    ['inPayAccount', 'outPayAccount'],
+    ['inPayUnit', 'outPayUnit'],
+    ['inPayBankCode', 'outPayBankCode'],
+    ['inPayeeName', 'outPayeeName'],
+    ['inPayeeAccount', 'outPayeeAccount'],
+    ['inPayeeBank', 'outPayeeBank'],
+    ['inPayeeBankCode', 'outPayeeBankCode'],
+    ['inTransferMode', 'outTransferMode'],
+    ['inRemark', 'outRemark'],
+    ['inBrowserUrl', 'outBrowserUrl']
+  ];
+
+  fieldPairs.forEach(([inId, outId]) => {
+    const inp = document.getElementById(inId);
+    const out = document.getElementById(outId);
+    if (!inp || !out) return;
+
+    inp.addEventListener('input', () => {
+      out.textContent = inp.value;
+    });
+
+    out.addEventListener('input', () => {
+      inp.value = out.textContent;
+    });
+  });
+
+  // 金额与状态联动更新
+  const inAmount = document.getElementById('inAmount');
+  const inAmountUpper = document.getElementById('inAmountUpper');
+  const inStatusType = document.getElementById('inStatusType');
+
+  function syncAmountAndStatus() {
+    if (!inAmount || !inAmountUpper || !inStatusType) return;
+    const formattedAmt = formatMoney(inAmount.value);
+    const upper = inAmountUpper.value;
+    const isFail = inStatusType.value === 'fail';
+
+    const statusLabel = isFail ? '交易失败' : '交易成功';
+    const bannerTitle = document.getElementById('outBannerTitle');
+    const amountFull = document.getElementById('outAmountFull');
+    if (bannerTitle) {
+      bannerTitle.innerHTML = `${statusLabel}（<span class="num-font">${formattedAmt}</span>元）`;
+    }
+    if (amountFull) {
+      amountFull.innerHTML = `<span class="num-font" style="font-weight:600;">${formattedAmt}</span> 元（人民币：${upper}）`;
+    }
+
+    const icon = document.getElementById('outStatusIcon');
+    const cell = document.getElementById('outStatusCell');
+    if (icon && cell) {
+      if (isFail) {
+        icon.textContent = '!';
+        icon.classList.remove('success');
+        cell.textContent = '交易失败';
+        cell.className = 'status-fail-text';
+      } else {
+        icon.textContent = '✓';
+        icon.classList.add('success');
+        cell.textContent = '交易成功';
+        cell.className = 'status-ok-text';
+      }
+    }
+  }
+
+  if (inAmount) {
+    inAmount.addEventListener('input', () => {
+      const upper = numberToChineseRMB(inAmount.value);
+      if (upper && inAmountUpper) inAmountUpper.value = upper;
+      syncAmountAndStatus();
+    });
+  }
+
+  if (inAmountUpper) {
+    inAmountUpper.addEventListener('input', syncAmountAndStatus);
+  }
+
+  if (inStatusType) {
+    inStatusType.addEventListener('change', () => {
+      const descIn = document.getElementById('inStatusDesc');
+      const descOut = document.getElementById('outStatusDesc');
+      const receiptFieldsBox = document.getElementById('receiptFieldsBox');
+      const failReasonRow = document.getElementById('failReasonRow');
+      const outReceiptRow = document.getElementById('outReceiptRow');
+      const outFailReasonRow = document.getElementById('outFailReasonRow');
+      const outNoticeBox = document.getElementById('outNoticeBox');
+      const btnPrintVoucher = document.getElementById('btnPrintVoucher');
+      const btnDownloadNotice = document.getElementById('btnDownloadNotice');
+
+      if (inStatusType.value === 'success') {
+        const msg = '您的转账交易已通过跨行大额支付系统（HVPS）提交成功，具体入账时间以收款行处理为准';
+        if (descIn) descIn.value = msg;
+        if (descOut) descOut.textContent = msg;
+        if (receiptFieldsBox) receiptFieldsBox.style.display = 'grid';
+        if (failReasonRow) failReasonRow.style.display = 'none';
+        if (outReceiptRow) outReceiptRow.style.display = 'table-row';
+        if (outFailReasonRow) outFailReasonRow.style.display = 'none';
+        if (btnPrintVoucher) btnPrintVoucher.textContent = '打印电子回单';
+        if (btnDownloadNotice) btnDownloadNotice.textContent = '下载电子回单(PDF)';
+        if (outNoticeBox) {
+          outNoticeBox.innerHTML = '<strong>温馨提示：</strong>1. 本页面仅作为电子回单查询结果展示，如需加盖银行电子印章用于财务入账请点击“下载电子回单(PDF)”；2. 跨行大额支付系统（HVPS）实时清算及入账时间受人民银行清算窗口与收款行系统状态影响，请核对电子回单编号及验证码防伪。';
+        }
+      } else {
+        const msg = '我行已提交该笔转账，对方行返回失败，建议您联系对方银行';
+        if (descIn) descIn.value = msg;
+        if (descOut) descOut.textContent = msg;
+        if (receiptFieldsBox) receiptFieldsBox.style.display = 'none';
+        if (failReasonRow) failReasonRow.style.display = 'block';
+        if (outReceiptRow) outReceiptRow.style.display = 'none';
+        if (outFailReasonRow) outFailReasonRow.style.display = 'table-row';
+        if (btnPrintVoucher) btnPrintVoucher.textContent = '打印交易凭证';
+        if (btnDownloadNotice) btnDownloadNotice.textContent = '下载失败通知书';
+        if (outNoticeBox) {
+          outNoticeBox.innerHTML = '<strong>温馨提示：</strong>1. 该笔跨行大额支付系统（HVPS）转账交易未成功，系统不生成正式电子回单；您可点击“打印交易凭证”或“下载失败通知书”留存对账依据；2. 失败原因 <span class="num-font">RCPS.RJ05</span> 通常为收款行账户状态异常或户名账号不符，请核实收款方开户行及账号后重新发起。';
+        }
+      }
+      syncAmountAndStatus();
+    });
+  }
+
+  // 恢复默认
+  const btnReset = document.getElementById('btnReset');
+  if (btnReset) {
+    btnReset.addEventListener('click', () => {
+      location.reload();
+    });
+  }
+
+  // ================= 5. 高清图片导出（1x / 2x / 3x 与预览兜底弹窗） =================
+  const btnExportImage = document.getElementById('btnExportImage');
+  const exportModal = document.getElementById('exportModal');
+  const btnCloseModal = document.getElementById('btnCloseModal');
+
+  if (btnCloseModal && exportModal) {
+    btnCloseModal.addEventListener('click', () => {
+      exportModal.classList.remove('show');
+    });
+  }
+
+  if (btnExportImage) {
+    btnExportImage.addEventListener('click', async () => {
+      const status = document.getElementById('exportStatus');
+      const scaleEl = document.getElementById('exportScale');
+      const formatEl = document.getElementById('exportFormat');
+      const scale = Number(scaleEl ? scaleEl.value : 2) || 2;
+      const format = formatEl ? formatEl.value : 'png';
+
+      if (typeof html2canvas === 'undefined') {
+        if (status) status.textContent = '导出组件加载中，请稍后再试';
+        return;
+      }
+
+      btnExportImage.disabled = true;
+      if (status) status.textContent = '正在渲染高清图像...';
+
+      if (document.activeElement && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
+      const savedTransform = captureTarget.style.transform;
+      const savedMargin = captureTarget.style.marginBottom;
+      captureTarget.style.transform = 'scale(1)';
+      captureTarget.style.marginBottom = '0px';
+      captureTarget.classList.add('exporting-mode');
+
+      try {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        await new Promise(resolve => setTimeout(resolve, 60));
+
+        const canvas = await html2canvas(captureTarget, {
+          scale: scale,
+          width: 1280,
+          windowWidth: 1280,
+          useCORS: true,
+          backgroundColor: '#f2f4f7',
+          logging: false
+        });
+
+        const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+        const ext = format === 'jpeg' ? 'jpg' : 'png';
+        const dataUrl = canvas.toDataURL(mime, 0.96);
+        const fileName = `对公转账结果_${Date.now()}_${scale}x.${ext}`;
+
+        const a = document.createElement('a');
+        a.download = fileName;
+        a.href = dataUrl;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        const modalImg = document.getElementById('modalPreviewImg');
+        const modalLink = document.getElementById('modalDownloadLink');
+        const modalTitle = document.getElementById('modalTitle');
+        if (modalImg) modalImg.src = dataUrl;
+        if (modalLink) {
+          modalLink.href = dataUrl;
+          modalLink.download = fileName;
+        }
+        if (modalTitle) {
+          modalTitle.textContent = `高清成品已生成 (${canvas.width}×${canvas.height} px · ${ext.toUpperCase()})`;
+        }
+        if (exportModal) exportModal.classList.add('show');
+
+        if (status) status.textContent = `导出成功 (${canvas.width}×${canvas.height})`;
+      } catch (err) {
+        console.error(err);
+        if (status) status.textContent = '导出失败，请重试';
+      } finally {
+        captureTarget.classList.remove('exporting-mode');
+        captureTarget.style.transform = savedTransform;
+        captureTarget.style.marginBottom = savedMargin;
+        btnExportImage.disabled = false;
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
